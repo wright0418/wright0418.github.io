@@ -3,7 +3,7 @@
    Scope: /apps/action-card/
    ========================================================================== */
 
-const APP_CACHE = 'action-card-shell-v1';
+const APP_CACHE = 'action-card-shell-v2';
 const FONT_CACHE = 'action-card-fonts-v1';
 
 const PRECACHE_URLS = [

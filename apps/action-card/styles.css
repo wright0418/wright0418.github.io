@@ -423,18 +423,10 @@ a:focus-visible,
 
 .card-front-head {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
   border-bottom: 1px solid rgba(200, 150, 62, 0.2);
   padding-bottom: 0.625rem;
-}
-
-.card-index-tag {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--amber-dim);
-  letter-spacing: 0.1em;
 }
 
 .card-star-ornament {

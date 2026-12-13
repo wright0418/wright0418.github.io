@@ -130,9 +130,8 @@
         <div class="card-face card-revealed card-front-surface">
           <div class="card-front-frame">
 
-            <!-- 頂部：編號與原創星芒徽記 -->
+            <!-- 頂部：原創星芒徽記 -->
             <div class="card-front-head">
-              <span id="cardIndexTag" class="card-index-tag">#001</span>
               <div class="card-star-ornament" aria-hidden="true">
                 <span class="ornament-line"></span>
                 <svg viewBox="0 0 24 24" fill="currentColor">
@@ -1297,10 +1296,8 @@
       renderCardData(currentCard, currentIndex);
     }
 
-    function renderCardData(card, index) {
+    function renderCardData(card) {
       if (!card) return;
-      const idxStr = String((index ?? 0) + 1).padStart(3, '0');
-      document.getElementById('cardIndexTag').textContent = `#${idxStr}`;
       document.getElementById('cardPage').textContent = card.page || 'P.---';
       document.getElementById('cardBook').textContent = card.book || '讓未來的你 超越 現在的自己一';
       document.getElementById('cardQuote').textContent = card.quote || '';
