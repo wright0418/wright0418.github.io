@@ -1,5 +1,5 @@
 /* ==========================================================================
-   積極思考行動卡 — 完全離線優先本地樣式表 (Zero CDN Dependency)
+   積極思考行動卡 — 完全離線優先＆熟齡友善大字樣式表 (Zero CDN Dependency)
    ========================================================================== */
 
 :root {
@@ -11,7 +11,7 @@
   --forest-base: #1E352F;
   --forest-light: #2C4A42;
 
-  --amber-dim: #9E732B;
+  --amber-dim: #8A611F;
   --amber-base: #C8963E;
   --amber-light: #E3B96B;
   --amber-pale: #F5E7C8;
@@ -19,6 +19,43 @@
   --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", "PingFang TC", Georgia, serif;
   --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* 預設即為熟齡舒適大字（可切換：normal / large / xlarge） */
+  --quote-size: 22px;
+  --quote-letter: 0.14em;
+  --quote-line: 1.7;
+  --book-size: 14px;
+  --page-num-size: 18px;
+  --reading-size: 17.5px;
+  --reading-title-size: 22px;
+  --ui-size: 15px;
+  --sub-size: 13.5px;
+}
+
+/* 大字模式 */
+html[data-font-size="large"] {
+  --quote-size: 24px;
+  --quote-letter: 0.11em;
+  --quote-line: 1.62;
+  --book-size: 15px;
+  --page-num-size: 19px;
+  --reading-size: 20px;
+  --reading-title-size: 24px;
+  --ui-size: 16.5px;
+  --sub-size: 15px;
+}
+
+/* 特大字模式 */
+html[data-font-size="xlarge"] {
+  --quote-size: 26px;
+  --quote-letter: 0.08em;
+  --quote-line: 1.54;
+  --book-size: 15.5px;
+  --page-num-size: 20px;
+  --reading-size: 22px;
+  --reading-title-size: 26px;
+  --ui-size: 17.5px;
+  --sub-size: 16px;
 }
 
 *,
@@ -70,7 +107,7 @@ a {
 button:focus-visible,
 a:focus-visible,
 [role="button"]:focus-visible {
-  outline: 2px solid var(--amber-base);
+  outline: 3px solid var(--amber-base);
   outline-offset: 3px;
 }
 
@@ -79,49 +116,55 @@ a:focus-visible,
 }
 
 /* ==========================================================================
-   頂部導覽列
+   頂部導覽列（大字、好按、窄螢幕自動分行不擁擠）
    ========================================================================== */
 .app-header {
   width: 100%;
-  max-width: 32rem;
+  max-width: 34rem;
   margin: 0 auto;
-  padding: calc(1rem + env(safe-area-inset-top)) 1rem 0.5rem;
+  padding: calc(0.85rem + env(safe-area-inset-top)) 0.9rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  z-index: 10;
+}
+
+.header-top-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  z-index: 10;
 }
 
 .brand-wrap {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: 0.65rem;
   min-width: 0;
 }
 
 .brand-emblem {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: 9999px;
-  border: 1px solid rgba(200, 150, 62, 0.5);
+  border: 1.5px solid rgba(200, 150, 62, 0.55);
   background-color: var(--forest-base);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 1px 2px rgba(22, 40, 35, 0.12);
+  box-shadow: 0 2px 4px rgba(22, 40, 35, 0.14);
   flex-shrink: 0;
 }
 
 .brand-emblem svg {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.4rem;
+  height: 1.4rem;
   color: var(--amber-light);
 }
 
 .brand-title {
   font-family: var(--font-serif);
-  font-size: 1rem;
+  font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   color: var(--forest-dark);
@@ -131,11 +174,10 @@ a:focus-visible,
 .brand-meta {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  font-size: 11px;
-  color: rgba(44, 74, 66, 0.82);
-  letter-spacing: 0.025em;
-  margin-top: 1px;
+  gap: 0.5rem;
+  font-size: var(--sub-size);
+  color: var(--forest-light);
+  margin-top: 2px;
   flex-wrap: wrap;
 }
 
@@ -147,47 +189,49 @@ a:focus-visible,
 .offline-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 1px 6px;
+  padding: 2px 8px;
   border-radius: 9999px;
-  font-size: 10px;
-  font-weight: 600;
-  background-color: rgba(30, 53, 47, 0.08);
+  font-size: 12px;
+  font-weight: 700;
+  background-color: rgba(30, 53, 47, 0.1);
   color: var(--forest-base);
-  border: 1px solid rgba(30, 53, 47, 0.14);
+  border: 1px solid rgba(30, 53, 47, 0.18);
 }
 
 .offline-chip.is-offline {
-  background-color: rgba(200, 150, 62, 0.2);
+  background-color: rgba(200, 150, 62, 0.22);
   color: var(--amber-dim);
-  border-color: rgba(200, 150, 62, 0.45);
+  border-color: rgba(200, 150, 62, 0.5);
 }
 
 .header-actions {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
-  flex-shrink: 0;
+  flex-wrap: wrap;
 }
 
 .pill-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.35rem;
-  padding: 0.375rem 0.75rem;
+  min-height: 42px;
+  padding: 0.45rem 0.9rem;
   border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  border: 1px solid rgba(30, 53, 47, 0.2);
-  background-color: rgba(255, 255, 255, 0.82);
+  font-size: var(--ui-size);
+  font-weight: 600;
+  border: 1.5px solid rgba(30, 53, 47, 0.24);
+  background-color: rgba(255, 255, 255, 0.92);
   color: var(--forest-dark);
-  box-shadow: 0 1px 2px rgba(22, 40, 35, 0.08);
+  box-shadow: 0 1px 3px rgba(22, 40, 35, 0.08);
   transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
   white-space: nowrap;
 }
 
 .pill-btn:hover {
-  background-color: rgba(245, 231, 200, 0.55);
+  background-color: rgba(245, 231, 200, 0.65);
 }
 
 .pill-btn:active {
@@ -195,19 +239,26 @@ a:focus-visible,
 }
 
 .pill-btn-daily {
-  padding: 0.375rem 0.875rem;
+  flex: 1;
 }
 
 .pill-btn-daily.is-active {
   border-color: var(--amber-base);
-  background-color: rgba(245, 231, 200, 0.72);
+  background-color: rgba(245, 231, 200, 0.82);
+}
+
+.pill-btn-font {
+  border-color: rgba(200, 150, 62, 0.48);
+  background-color: #FFFDF9;
+  color: var(--forest-dark);
 }
 
 .daily-dot {
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 0.55rem;
+  height: 0.55rem;
   border-radius: 9999px;
   background-color: var(--amber-base);
+  flex-shrink: 0;
 }
 
 .daily-dot.is-pulsing {
@@ -222,14 +273,92 @@ a:focus-visible,
 }
 
 /* ==========================================================================
-   中央主舞台：3D 翻卡互動區
+   LINE 內建瀏覽器專屬提醒橫幅
+   ========================================================================== */
+.inapp-notice {
+  width: 100%;
+  max-width: 34rem;
+  margin: 0.35rem auto 0.2rem;
+  padding: 0 0.9rem;
+  z-index: 10;
+}
+
+.inapp-notice-card {
+  background-color: #FFF9EB;
+  border: 2px solid var(--amber-base);
+  border-radius: 1rem;
+  padding: 0.9rem 1rem;
+  box-shadow: 0 6px 18px rgba(158, 115, 43, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.inapp-notice-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.inapp-notice-title {
+  font-size: var(--ui-size);
+  font-weight: 700;
+  color: var(--forest-dark);
+  line-height: 1.4;
+}
+
+.inapp-notice-body {
+  font-size: var(--sub-size);
+  color: var(--forest-base);
+  line-height: 1.65;
+}
+
+.inapp-notice-body strong {
+  color: var(--forest-dark);
+}
+
+.inapp-notice-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.15rem;
+}
+
+.inapp-btn {
+  flex: 1;
+  min-width: 120px;
+  min-height: 40px;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.65rem;
+  font-size: var(--sub-size);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.inapp-btn-primary {
+  background-color: var(--forest-base);
+  color: var(--amber-pale);
+}
+
+.inapp-btn-secondary {
+  background-color: #ffffff;
+  color: var(--forest-dark);
+  border: 1.5px solid rgba(30, 53, 47, 0.25);
+}
+
+/* ==========================================================================
+   中央主舞台：3D 翻卡互動區（善用手機寬度，大字清晰）
    ========================================================================== */
 .app-stage {
   flex: 1;
   width: 100%;
-  max-width: 32rem;
+  max-width: 34rem;
   margin: 0 auto;
-  padding: 0.5rem 1.25rem;
+  padding: 0.4rem 0.85rem 0.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -238,23 +367,24 @@ a:focus-visible,
 
 .status-banner {
   margin-bottom: 0.75rem;
-  padding: 0.375rem 1rem;
+  padding: 0.5rem 1.05rem;
   border-radius: 9999px;
-  background-color: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(200, 150, 62, 0.3);
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--forest-base);
-  letter-spacing: 0.05em;
-  box-shadow: 0 1px 3px rgba(22, 40, 35, 0.07);
+  background-color: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid rgba(200, 150, 62, 0.45);
+  font-size: var(--ui-size);
+  font-weight: 600;
+  color: var(--forest-dark);
+  letter-spacing: 0.03em;
+  box-shadow: 0 2px 6px rgba(22, 40, 35, 0.08);
   text-align: center;
+  line-height: 1.45;
   transition: all 0.25s ease;
 }
 
 .card-wrapper {
   width: 100%;
-  max-width: 320px;
-  aspect-ratio: 3 / 4.3;
+  max-width: 368px;
+  aspect-ratio: 3 / 4.25;
   perspective: 1200px;
   cursor: pointer;
   user-select: none;
@@ -282,7 +412,7 @@ a:focus-visible,
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   border-radius: 1.5rem;
-  padding: 1.25rem;
+  padding: 1rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -291,7 +421,7 @@ a:focus-visible,
 /* 卡背：深松墨綠與星芒羅盤 */
 .card-back-surface {
   background: linear-gradient(145deg, #243F38 0%, #1E352F 60%, #152622 100%);
-  border: 2px solid rgba(200, 150, 62, 0.5);
+  border: 2px solid rgba(200, 150, 62, 0.55);
   box-shadow:
     0 20px 40px -12px rgba(22, 40, 35, 0.35),
     0 0 0 1px rgba(200, 150, 62, 0.4),
@@ -303,36 +433,36 @@ a:focus-visible,
   width: 100%;
   height: 100%;
   border-radius: 1rem;
-  border: 1px solid rgba(200, 150, 62, 0.3);
+  border: 1px solid rgba(200, 150, 62, 0.32);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 1.75rem 1rem;
+  padding: 1.5rem 1rem;
   position: relative;
 }
 
 .corner-mark {
   position: absolute;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-color: rgba(227, 185, 107, 0.6);
+  width: 0.6rem;
+  height: 0.6rem;
+  border-color: rgba(227, 185, 107, 0.65);
   border-style: solid;
   border-width: 0;
 }
 
-.corner-tl { top: 0.625rem; left: 0.625rem; border-top-width: 1px; border-left-width: 1px; }
-.corner-tr { top: 0.625rem; right: 0.625rem; border-top-width: 1px; border-right-width: 1px; }
-.corner-bl { bottom: 0.625rem; left: 0.625rem; border-bottom-width: 1px; border-left-width: 1px; }
-.corner-br { bottom: 0.625rem; right: 0.625rem; border-bottom-width: 1px; border-right-width: 1px; }
+.corner-tl { top: 0.65rem; left: 0.65rem; border-top-width: 1.5px; border-left-width: 1.5px; }
+.corner-tr { top: 0.65rem; right: 0.65rem; border-top-width: 1.5px; border-right-width: 1.5px; }
+.corner-bl { bottom: 0.65rem; left: 0.65rem; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+.corner-br { bottom: 0.65rem; right: 0.65rem; border-bottom-width: 1.5px; border-right-width: 1.5px; }
 
 .compass-box {
-  width: 10rem;
-  height: 10rem;
+  width: 10.5rem;
+  height: 10.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: 0.5rem;
+  margin-top: 0.25rem;
 }
 
 .compass-svg {
@@ -347,19 +477,19 @@ a:focus-visible,
 }
 
 .card-back-kicker {
-  font-size: 10px;
-  letter-spacing: 0.35em;
-  color: rgba(227, 185, 107, 0.78);
+  font-size: 12px;
+  letter-spacing: 0.26em;
+  color: rgba(227, 185, 107, 0.85);
   text-transform: uppercase;
-  margin-bottom: 0.375rem;
+  margin-bottom: 0.35rem;
 }
 
 .card-back-title {
   font-family: var(--font-serif);
-  font-size: 1.5rem;
+  font-size: 1.7rem;
   font-weight: 700;
-  letter-spacing: 0.2em;
-  background: linear-gradient(135deg, #F5E7C8 0%, #C8963E 55%, #A67828 100%);
+  letter-spacing: 0.16em;
+  background: linear-gradient(135deg, #F5E7C8 0%, #E3B96B 55%, #C8963E 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -367,22 +497,23 @@ a:focus-visible,
 }
 
 .card-back-rule {
-  width: 3rem;
-  height: 1px;
-  background-color: rgba(200, 150, 62, 0.5);
-  margin: 0.625rem auto;
+  width: 3.5rem;
+  height: 1.5px;
+  background-color: rgba(200, 150, 62, 0.55);
+  margin: 0.65rem auto;
 }
 
 .card-back-hint {
-  font-size: 11px;
-  color: rgba(245, 231, 200, 0.82);
-  letter-spacing: 0.2em;
+  font-size: var(--ui-size);
+  font-weight: 600;
+  color: var(--amber-pale);
+  letter-spacing: 0.12em;
   animation: softPulse 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 @keyframes softPulse {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.52; }
+  50% { opacity: 0.6; }
 }
 
 .card-back-seal {
@@ -390,9 +521,9 @@ a:focus-visible,
   align-items: center;
   gap: 0.5rem;
   font-family: var(--font-serif);
-  font-size: 10px;
-  letter-spacing: 0.22em;
-  color: rgba(227, 185, 107, 0.72);
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  color: rgba(245, 231, 200, 0.82);
 }
 
 /* 卡面：溫潤象牙手札紙 */
@@ -402,7 +533,7 @@ a:focus-visible,
 
 .card-front-surface {
   background: linear-gradient(160deg, #FFFDF9 0%, #F9F5EB 100%);
-  border: 2px solid rgba(200, 150, 62, 0.45);
+  border: 2px solid rgba(200, 150, 62, 0.5);
   box-shadow:
     0 20px 40px -12px rgba(22, 40, 35, 0.25),
     0 0 0 1px rgba(200, 150, 62, 0.45),
@@ -413,8 +544,8 @@ a:focus-visible,
   width: 100%;
   height: 100%;
   border-radius: 1rem;
-  border: 1px solid rgba(200, 150, 62, 0.25);
-  padding: 1.25rem;
+  border: 1px solid rgba(200, 150, 62, 0.28);
+  padding: 0.95rem 1rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -425,35 +556,36 @@ a:focus-visible,
   display: flex;
   justify-content: center;
   align-items: center;
-  border-bottom: 1px solid rgba(200, 150, 62, 0.2);
-  padding-bottom: 0.625rem;
+  border-bottom: 1px solid rgba(200, 150, 62, 0.22);
+  padding-bottom: 0.5rem;
 }
 
 .card-star-ornament {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.45rem;
   color: var(--amber-base);
 }
 
 .card-star-ornament .ornament-line {
-  width: 1.5rem;
-  height: 1px;
-  background-color: rgba(200, 150, 62, 0.4);
+  width: 2rem;
+  height: 1.5px;
+  background-color: rgba(200, 150, 62, 0.45);
 }
 
 .card-star-ornament svg {
-  width: 1rem;
-  height: 1rem;
+  width: 1.1rem;
+  height: 1.1rem;
 }
 
 .card-front-body {
   flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin: 0.75rem 0;
+  gap: 0.65rem;
+  margin: 0.65rem 0;
   overflow: hidden;
 }
 
@@ -463,14 +595,15 @@ a:focus-visible,
   align-items: center;
   justify-content: center;
   height: 100%;
-  padding-left: 0.25rem;
-  padding-right: 0.75rem;
-  border-right: 1px solid rgba(200, 150, 62, 0.16);
+  padding-left: 0.1rem;
+  padding-right: 0.65rem;
+  border-right: 1px solid rgba(200, 150, 62, 0.2);
+  flex-shrink: 0;
 }
 
 .page-circle {
-  width: 4rem;
-  height: 4rem;
+  width: 4.5rem;
+  height: 4.5rem;
   border-radius: 9999px;
   border: 2px solid var(--amber-base);
   background-color: var(--paper-bg);
@@ -478,74 +611,79 @@ a:focus-visible,
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin-bottom: 1rem;
-  box-shadow: 0 1px 3px rgba(22, 40, 35, 0.08);
+  margin-bottom: 0.7rem;
+  box-shadow: 0 2px 4px rgba(22, 40, 35, 0.08);
   flex-shrink: 0;
 }
 
 .page-circle-label {
-  font-size: 9px;
+  font-size: 11px;
+  font-weight: 700;
   color: var(--amber-dim);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   line-height: 1;
-  margin-bottom: 2px;
+  margin-bottom: 3px;
 }
 
 .page-circle-num {
   font-family: var(--font-serif);
   font-weight: 700;
   color: var(--forest-dark);
-  font-size: 0.875rem;
-  letter-spacing: -0.025em;
+  font-size: var(--page-num-size);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
 .vertical-book {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--forest-light);
-  font-size: 11px;
+  color: var(--forest-base);
+  font-size: var(--book-size);
+  font-weight: 600;
   font-family: var(--font-serif);
   writing-mode: vertical-rl;
   text-orientation: upright;
-  letter-spacing: 0.14em;
-  max-height: 185px;
+  letter-spacing: 0.08em;
+  max-height: calc(100% - 5.4rem);
+  line-height: 1.35;
 }
 
 .vertical-book-name {
-  margin: 0.25rem 0;
+  margin: 0.15rem 0;
 }
 
 .card-quote-col {
   flex: 1;
+  min-width: 0;
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-right: 0.25rem;
+  padding: 0.15rem 0.15rem;
 }
 
 .vertical-quote {
   font-family: var(--font-serif);
   font-weight: 700;
   color: var(--forest-dark);
-  font-size: 1.125rem;
+  font-size: var(--quote-size);
   writing-mode: vertical-rl;
   text-orientation: upright;
-  letter-spacing: 0.16em;
-  line-height: 1.85;
-  max-height: 265px;
+  letter-spacing: var(--quote-letter);
+  line-height: var(--quote-line);
+  max-height: 100%;
 }
 
 .card-front-foot {
   text-align: center;
   padding-top: 0.5rem;
-  border-top: 1px solid rgba(200, 150, 62, 0.2);
-  font-size: 11px;
-  font-weight: 500;
+  border-top: 1px solid rgba(200, 150, 62, 0.22);
+  font-size: var(--sub-size);
+  font-weight: 700;
   color: var(--amber-dim);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
 }
 
 /* 抽卡浮現動畫 */
@@ -560,36 +698,37 @@ a:focus-visible,
 }
 
 /* ==========================================================================
-   底部操作按鈕與 PWA 安裝提示區
+   底部操作按鈕與 PWA 安裝提示區（大按鈕、大字、好按）
    ========================================================================== */
 .app-footer {
   width: 100%;
-  max-width: 32rem;
+  max-width: 34rem;
   margin: 0 auto;
-  padding: 0.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+  padding: 0.5rem 0.9rem calc(1.4rem + env(safe-area-inset-bottom));
   z-index: 10;
 }
 
 .controls-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: 0.7rem;
 }
 
 .btn-primary-full {
   width: 100%;
-  padding: 0.875rem 1.5rem;
+  min-height: 54px;
+  padding: 0.95rem 1.5rem;
   border-radius: 1rem;
   background-color: var(--forest-base);
   color: var(--amber-pale);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.15rem;
   letter-spacing: 0.08em;
   box-shadow: 0 10px 20px -5px rgba(22, 40, 35, 0.25);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
   transition: background-color 0.2s ease, transform 0.15s ease;
 }
 
@@ -602,31 +741,33 @@ a:focus-visible,
 }
 
 .btn-primary-full svg {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.35rem;
+  height: 1.35rem;
   color: var(--amber-light);
+  flex-shrink: 0;
 }
 
 .secondary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.625rem;
+  gap: 0.65rem;
 }
 
 .btn-secondary-card {
-  padding: 0.75rem 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(30, 53, 47, 0.25);
+  min-height: 48px;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.85rem;
+  border: 1.5px solid rgba(30, 53, 47, 0.28);
   background-color: #ffffff;
   color: var(--forest-dark);
-  font-weight: 500;
-  font-size: 0.875rem;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  font-size: var(--ui-size);
+  letter-spacing: 0.03em;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.375rem;
-  box-shadow: 0 1px 2px rgba(22, 40, 35, 0.06);
+  gap: 0.4rem;
+  box-shadow: 0 1px 3px rgba(22, 40, 35, 0.07);
   transition: background-color 0.2s ease, transform 0.15s ease;
 }
 
@@ -639,9 +780,10 @@ a:focus-visible,
 }
 
 .btn-secondary-card svg {
-  width: 1rem;
-  height: 1rem;
+  width: 1.15rem;
+  height: 1.15rem;
   color: var(--amber-dim);
+  flex-shrink: 0;
 }
 
 .pwa-bar {
@@ -656,15 +798,16 @@ a:focus-visible,
 .btn-install-native {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.42rem 0.9rem;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.55rem 1.15rem;
   border-radius: 9999px;
-  font-size: 0.75rem;
+  font-size: var(--ui-size);
   font-weight: 700;
   color: var(--forest-dark);
-  background-color: rgba(245, 231, 200, 0.85);
-  border: 1px solid rgba(200, 150, 62, 0.6);
-  box-shadow: 0 2px 8px rgba(200, 150, 62, 0.18);
+  background-color: rgba(245, 231, 200, 0.92);
+  border: 1.5px solid var(--amber-base);
+  box-shadow: 0 3px 10px rgba(200, 150, 62, 0.2);
   transition: background-color 0.2s ease, transform 0.15s ease;
 }
 
@@ -677,8 +820,11 @@ a:focus-visible,
 }
 
 .pwa-help-link {
-  font-size: 11px;
-  color: rgba(44, 74, 66, 0.78);
+  min-height: 40px;
+  padding: 0.4rem 0.5rem;
+  font-size: var(--sub-size);
+  font-weight: 600;
+  color: var(--forest-base);
   text-decoration: underline;
   text-underline-offset: 4px;
   transition: color 0.2s ease;
@@ -689,13 +835,15 @@ a:focus-visible,
 }
 
 .legal-bar {
-  margin-top: 0.45rem;
+  margin-top: 0.25rem;
   text-align: center;
 }
 
 .legal-link {
-  font-size: 11px;
-  color: rgba(44, 74, 66, 0.64);
+  min-height: 40px;
+  padding: 0.4rem 0.6rem;
+  font-size: var(--sub-size);
+  color: var(--forest-light);
   transition: color 0.2s ease;
 }
 
@@ -718,12 +866,12 @@ a:focus-visible,
     display: none;
   }
   .legal-bar {
-    margin-top: 0.85rem;
+    margin-top: 0.65rem;
   }
 }
 
 /* ==========================================================================
-   彈窗 1：行動指南小章節抽屜
+   彈窗 1：行動指南小章節抽屜（熟齡長文舒適閱讀區）
    ========================================================================== */
 .modal-overlay {
   position: fixed;
@@ -736,13 +884,13 @@ a:focus-visible,
 
 .modal-overlay-center {
   align-items: center;
-  padding: 1rem;
+  padding: 0.85rem;
 }
 
 .modal-backdrop {
   position: absolute;
   inset: 0;
-  background-color: rgba(22, 40, 35, 0.65);
+  background-color: rgba(22, 40, 35, 0.68);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
@@ -750,10 +898,10 @@ a:focus-visible,
 .drawer-sheet {
   position: relative;
   width: 100%;
-  max-width: 32rem;
-  max-height: 88dvh;
+  max-width: 34rem;
+  max-height: 92dvh;
   background-color: var(--paper-card);
-  border-top: 2px solid rgba(200, 150, 62, 0.5);
+  border-top: 2px solid rgba(200, 150, 62, 0.55);
   border-radius: 1.5rem 1.5rem 0 0;
   box-shadow: 0 25px 50px -12px rgba(22, 40, 35, 0.45);
   display: flex;
@@ -762,51 +910,74 @@ a:focus-visible,
 }
 
 .drawer-header {
-  padding: 1.25rem 1.5rem 1rem;
-  background-color: rgba(239, 233, 220, 0.7);
-  border-bottom: 1px solid rgba(200, 150, 62, 0.2);
+  padding: 1rem 1.2rem;
+  background-color: rgba(239, 233, 220, 0.82);
+  border-bottom: 1px solid rgba(200, 150, 62, 0.25);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.6rem;
   flex-shrink: 0;
 }
 
 .drawer-meta {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: 0.55rem;
   min-width: 0;
+  flex: 1;
 }
 
 .drawer-page-badge {
-  padding: 0.15rem 0.625rem;
+  padding: 0.25rem 0.75rem;
   border-radius: 9999px;
   background-color: var(--forest-base);
   color: var(--amber-pale);
   font-family: var(--font-serif);
-  font-size: 0.75rem;
+  font-size: var(--ui-size);
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   flex-shrink: 0;
 }
 
 .drawer-book {
   font-family: var(--font-serif);
-  font-size: 0.75rem;
-  color: var(--forest-light);
+  font-size: var(--sub-size);
+  font-weight: 600;
+  color: var(--forest-base);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 200px;
+}
+
+.drawer-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.drawer-font-btn {
+  min-height: 40px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  border: 1.5px solid rgba(200, 150, 62, 0.5);
+  color: var(--forest-dark);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .drawer-close-btn {
-  width: 2rem;
-  height: 2rem;
+  width: 42px;
+  height: 42px;
   border-radius: 9999px;
-  background-color: rgba(255, 255, 255, 0.82);
+  background-color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(30, 53, 47, 0.16);
   color: var(--forest-dark);
+  font-size: 1.15rem;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -820,7 +991,7 @@ a:focus-visible,
 }
 
 .drawer-body {
-  padding: 1.5rem;
+  padding: 1.35rem 1.25rem;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -830,34 +1001,35 @@ a:focus-visible,
 .drawer-section {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: 0.65rem;
 }
 
 .drawer-kicker {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.14em;
   color: var(--amber-dim);
   text-transform: uppercase;
 }
 
 .drawer-chapter-title {
   font-family: var(--font-serif);
-  font-size: 1.25rem;
+  font-size: var(--reading-title-size);
   font-weight: 700;
   color: var(--forest-dark);
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .drawer-quote-box {
-  padding: 0.875rem;
-  border-radius: 0.75rem;
+  padding: 1rem 1.05rem;
+  border-radius: 0.85rem;
   background-color: var(--forest-base);
-  color: rgba(245, 231, 200, 0.96);
+  color: #FFF9EB;
   font-family: var(--font-serif);
-  font-size: 0.875rem;
-  line-height: 1.7;
-  border-left: 4px solid var(--amber-base);
+  font-size: var(--reading-size);
+  font-weight: 600;
+  line-height: 1.75;
+  border-left: 5px solid var(--amber-base);
 }
 
 .drawer-heading-row {
@@ -865,15 +1037,16 @@ a:focus-visible,
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .drawer-subheading {
   font-weight: 700;
-  font-size: 0.875rem;
+  font-size: var(--reading-size);
   color: var(--forest-dark);
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.4rem;
 }
 
 .drawer-subheading .star {
@@ -881,59 +1054,59 @@ a:focus-visible,
 }
 
 .drawer-insight {
-  font-size: 0.875rem;
-  color: var(--forest-base);
-  line-height: 1.7;
+  font-size: var(--reading-size);
+  color: var(--forest-dark);
+  line-height: 1.85;
 }
 
 .action-progress {
-  font-size: 11px;
+  font-size: var(--sub-size);
   color: var(--amber-dim);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .actions-list {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: 0.75rem;
 }
 
 .action-item {
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.875rem;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(200, 150, 62, 0.22);
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: 0.9rem;
+  border: 1.5px solid rgba(200, 150, 62, 0.28);
   background-color: var(--paper-bg);
-  color: var(--forest-base);
+  color: var(--forest-dark);
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .action-item:hover {
-  border-color: rgba(200, 150, 62, 0.52);
+  border-color: rgba(200, 150, 62, 0.6);
 }
 
 .action-item.is-checked {
-  background-color: rgba(245, 231, 200, 0.42);
+  background-color: rgba(245, 231, 200, 0.5);
   border-color: var(--amber-base);
   color: var(--forest-dark);
 }
 
 .action-checkbox {
-  margin-top: 0.2rem;
-  width: 1rem;
-  height: 1rem;
+  margin-top: 0.22rem;
+  width: 22px;
+  height: 22px;
   accent-color: var(--forest-base);
-  border-radius: 4px;
+  border-radius: 5px;
   cursor: pointer;
   flex-shrink: 0;
 }
 
 .action-text {
-  font-size: 0.875rem;
-  line-height: 1.65;
+  font-size: var(--reading-size);
+  line-height: 1.75;
 }
 
 .action-item.is-checked .action-text {
@@ -942,37 +1115,38 @@ a:focus-visible,
 }
 
 .reflection-box {
-  padding: 1rem;
+  padding: 1.15rem;
   border-radius: 1rem;
-  background-color: rgba(245, 231, 200, 0.35);
-  border: 1px solid rgba(200, 150, 62, 0.3);
+  background-color: rgba(245, 231, 200, 0.42);
+  border: 1.5px solid rgba(200, 150, 62, 0.4);
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: 0.45rem;
 }
 
 .reflection-label {
-  font-size: 0.75rem;
+  font-size: var(--ui-size);
   font-weight: 700;
   color: var(--amber-dim);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.4rem;
 }
 
 .reflection-text {
   font-family: var(--font-serif);
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: var(--reading-size);
+  font-weight: 600;
   color: var(--forest-dark);
-  line-height: 1.7;
+  line-height: 1.8;
 }
 
 .book-ref-note {
-  font-size: 11px;
+  font-size: var(--sub-size);
   text-align: center;
-  color: rgba(44, 74, 66, 0.72);
+  color: var(--forest-light);
+  line-height: 1.65;
   padding-top: 0.25rem;
 }
 
@@ -981,9 +1155,9 @@ a:focus-visible,
 }
 
 .drawer-footer {
-  padding: 1rem 1.5rem calc(1rem + env(safe-area-inset-bottom));
+  padding: 0.9rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
   background-color: var(--paper-bg);
-  border-top: 1px solid rgba(200, 150, 62, 0.2);
+  border-top: 1px solid rgba(200, 150, 62, 0.25);
   display: flex;
   gap: 0.75rem;
   flex-shrink: 0;
@@ -991,13 +1165,14 @@ a:focus-visible,
 
 .drawer-btn-secondary {
   flex: 1;
-  padding: 0.625rem 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(30, 53, 47, 0.25);
+  min-height: 48px;
+  padding: 0.7rem 1rem;
+  border-radius: 0.85rem;
+  border: 1.5px solid rgba(30, 53, 47, 0.28);
   background-color: #ffffff;
   color: var(--forest-dark);
   font-weight: 700;
-  font-size: 0.875rem;
+  font-size: var(--ui-size);
   transition: background-color 0.2s ease;
 }
 
@@ -1007,12 +1182,13 @@ a:focus-visible,
 
 .drawer-btn-primary {
   flex: 1;
-  padding: 0.625rem 1rem;
-  border-radius: 0.75rem;
+  min-height: 48px;
+  padding: 0.7rem 1rem;
+  border-radius: 0.85rem;
   background-color: var(--forest-base);
   color: var(--amber-pale);
   font-weight: 700;
-  font-size: 0.875rem;
+  font-size: var(--ui-size);
   transition: background-color 0.2s ease;
 }
 
@@ -1021,57 +1197,80 @@ a:focus-visible,
 }
 
 /* ==========================================================================
-   彈窗 2：PWA 手機安裝教學
+   彈窗 2 & 3：PWA 安裝教學（含 LINE 重要提醒）與版權聲明
    ========================================================================== */
 .help-dialog {
   position: relative;
   width: 100%;
-  max-width: 28rem;
+  max-width: 31rem;
+  max-height: 90dvh;
   background-color: var(--paper-card);
-  border: 1px solid rgba(200, 150, 62, 0.5);
-  border-radius: 1rem;
-  padding: 1.5rem;
+  border: 1.5px solid rgba(200, 150, 62, 0.55);
+  border-radius: 1.25rem;
+  padding: 1.35rem;
   box-shadow: 0 25px 50px -12px rgba(22, 40, 35, 0.45);
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  overflow-y: auto;
 }
 
 .help-dialog-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid rgba(200, 150, 62, 0.2);
+  gap: 0.5rem;
+  border-bottom: 1px solid rgba(200, 150, 62, 0.25);
   padding-bottom: 0.75rem;
 }
 
 .help-dialog-head h3 {
   font-family: var(--font-serif);
-  font-size: 1.125rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--forest-dark);
+  line-height: 1.35;
 }
 
 .help-dialog-body {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  font-size: 0.875rem;
-  color: var(--forest-base);
-  line-height: 1.7;
+  gap: 0.9rem;
+  font-size: var(--ui-size);
+  color: var(--forest-dark);
+  line-height: 1.75;
 }
 
 .help-dialog-body strong {
   color: var(--forest-dark);
 }
 
+.help-line-callout {
+  padding: 0.9rem 1rem;
+  border-radius: 0.85rem;
+  background-color: #FFF6E0;
+  border: 2px solid var(--amber-base);
+  color: var(--forest-dark);
+  line-height: 1.7;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.help-line-callout-title {
+  font-weight: 700;
+  color: var(--amber-dim);
+  font-size: 1.05rem;
+}
+
 .help-offline-note {
-  padding: 0.65rem 0.85rem;
-  border-radius: 0.75rem;
-  background-color: rgba(30, 53, 47, 0.07);
-  border: 1px solid rgba(30, 53, 47, 0.14);
-  font-size: 0.8rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: 0.85rem;
+  background-color: rgba(30, 53, 47, 0.08);
+  border: 1px solid rgba(30, 53, 47, 0.16);
+  font-size: var(--sub-size);
   color: var(--forest-base);
+  line-height: 1.65;
 }
 
 /* ==========================================================================
@@ -1079,24 +1278,22 @@ a:focus-visible,
    ========================================================================== */
 .toast-msg {
   position: fixed;
-  top: calc(4rem + env(safe-area-inset-top));
+  top: calc(4.2rem + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 60;
-  padding: 0.5rem 1rem;
+  padding: 0.65rem 1.2rem;
   border-radius: 9999px;
   background-color: var(--forest-dark);
   color: var(--amber-pale);
   font-weight: 700;
-  font-size: 0.75rem;
+  font-size: 14px;
   box-shadow: 0 12px 24px rgba(22, 40, 35, 0.3);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s ease;
-  white-space: nowrap;
-  max-width: calc(100vw - 2rem);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: center;
+  max-width: calc(100vw - 1.5rem);
 }
 
 .toast-msg.is-visible {
@@ -1112,22 +1309,24 @@ a:focus-visible,
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.6rem 1rem;
+  padding: 0.7rem 1.1rem;
   border-radius: 9999px;
   background-color: var(--forest-dark);
   color: var(--amber-pale);
-  border: 1px solid rgba(200, 150, 62, 0.55);
+  border: 1.5px solid rgba(200, 150, 62, 0.65);
   box-shadow: 0 14px 28px rgba(22, 40, 35, 0.38);
-  font-size: 0.78rem;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .update-banner button {
-  padding: 0.28rem 0.75rem;
+  min-height: 36px;
+  padding: 0.35rem 0.9rem;
   border-radius: 9999px;
   background-color: var(--amber-base);
   color: var(--forest-dark);
   font-weight: 700;
-  font-size: 0.75rem;
+  font-size: 14px;
 }
 
 /* 自訂捲軸 */
@@ -1146,17 +1345,11 @@ a:focus-visible,
    響應式與動態偏好
    ========================================================================== */
 @media (min-width: 640px) {
-  .brand-title { font-size: 1.125rem; }
-  .card-wrapper { max-width: 340px; }
-  .compass-box { width: 11rem; height: 11rem; }
-  .card-back-title { font-size: 26px; }
-  .card-left-col { padding-left: 0.5rem; }
-  .page-circle { width: 68px; height: 68px; }
-  .page-circle-num { font-size: 1rem; }
-  .vertical-book { font-size: 0.75rem; }
-  .card-quote-col { padding-right: 0.5rem; }
-  .vertical-quote { font-size: 21px; }
-  .drawer-book { max-width: 260px; }
+  .brand-title { font-size: 1.3rem; }
+  .card-wrapper { max-width: 380px; }
+  .compass-box { width: 11.5rem; height: 11.5rem; }
+  .card-back-title { font-size: 1.85rem; }
+  .page-circle { width: 4.9rem; height: 4.9rem; }
 
   .modal-overlay {
     align-items: center;
@@ -1164,7 +1357,7 @@ a:focus-visible,
   }
 
   .drawer-sheet {
-    border: 2px solid rgba(200, 150, 62, 0.5);
+    border: 2px solid rgba(200, 150, 62, 0.55);
     border-radius: 1.5rem;
   }
 
@@ -1173,16 +1366,16 @@ a:focus-visible,
   }
 }
 
-@media (max-height: 680px) {
+@media (max-height: 700px) {
   .card-wrapper {
-    max-width: 256px;
+    max-width: 300px;
   }
   .compass-box {
-    width: 8rem;
-    height: 8rem;
+    width: 8.5rem;
+    height: 8.5rem;
   }
   .status-banner {
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.45rem;
   }
 }
 
