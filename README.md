@@ -22,8 +22,9 @@
   - `games/game-02.html` — **俄羅斯方塊：創意變形**：加入流沙塊、單格寶石與創意變形系統，支援鍵盤與手機／平板 6 鍵觸控操作。
   - `games/game-03.html` — **幾何打磚塊**：多邊形磚塊與精確幾何法線反射物理，支援鍵盤、滑鼠與觸控滑動。
   - `games/game-04.html` ～ `game-06.html` — 預留獨立遊戲槽位。
-- **積極思考行動卡（Action Guidance Deck）**
-  - 原創星芒羅盤卡背與直排手札紙卡面設計，支援手機觸控與鍵盤 `Enter` / `Space` / `Esc` 操控。
+- **積極思考行動卡（Action Guidance Deck｜完全離線 PWA）**
+  - 零外部框架依賴、內建正式 `manifest.webmanifest`、離線優先 Service Worker（`sw.js`）與多尺寸 PNG/SVG App 圖示。
+  - 原創星芒羅盤卡背與直排手札紙卡面設計，支援原生一鍵安裝、桌面快捷鍵（`?mode=daily`）、飛航模式離線抽牌與鍵盤 `Enter` / `Space` / `Esc` 操控。
 
 ---
 
@@ -48,8 +49,12 @@ wright0418.github.io/
 │   ├── star-vanguard.js          # 遊戲 01 邏輯
 │   └── game-02.html ~ game-06.html
 ├── apps/                         # 獨立網頁工具 / App 區
-│   └── action-card/
-│       └── index.html            # 積極思考行動卡 App
+│   └── action-card/              # 積極思考行動卡（完全離線可用 PWA）
+│       ├── index.html            # 主程式（內建 52 張牌庫）
+│       ├── styles.css            # 零依賴本地樣式表
+│       ├── manifest.webmanifest  # 正式靜態 PWA Manifest
+│       ├── sw.js                 # 離線優先 Service Worker
+│       └── icons/                # 180 / 192 / 512 / Maskable / SVG 圖示集
 └── docs/                         # 維護與交接文件
     └── HANDOFF.md
 ```
@@ -94,6 +99,27 @@ npx serve .
 1. 於 `apps/` 底下新建資料夾，例如 `apps/my-tool/index.html`。
 2. 頁面中可透過 `../../index.html` 返回個人首頁，並透過 `../../assets/favicon.svg` 引用全站圖示。
 3. 在 `index.html` 與 `pages/projects.html` 補上該 App 的展示卡片與入口連結。
+
+---
+
+## 版權宣告與注意事項
+
+### 1. 網站與原創程式碼版權
+- **Copyright © 2026 奇峯 (Wright). All Rights Reserved.**
+- 本網站之頁面設計、原創程式碼、互動遊戲與視覺圖示之著作權歸作者 奇峯 (Wright) 所有。歡迎技術交流與學習參考，未經書面授權請勿整站複製、重製或用於任何商業用途。
+
+### 2. 《積極思考行動卡》書籍引文出處與非營利聲明
+- 本工具收錄之卡片金句與頁碼整理自 **曾國安 著《讓未來的你 超越 現在的自己一》、《讓未來的你 超越 現在的自己二》**。
+- **著作權歸屬**：所有原著書名、頁碼與引用金句之著作權均歸屬原作者及原出版社所有。
+- **非營利個人筆記性質**：本應用程式純屬個人非營利之閱讀筆記與自我成長練習工具，**非官方發行或授權出版品**，亦無任何廣告或商業營利行為，誠摯鼓勵支持並購買實體原書深入閱讀。
+- **權利人聯絡與下架管道**：如原作者、出版社或相關權利人認為本工具中之引文整理有任何不妥或著作權疑慮，請來信至 [wright0418.wu@gmail.com](mailto:wright0418.wu@gmail.com)，本人將於收到通知後第一時間配合修改或下架。
+
+### 3. 第三方開源資源致謝
+- [Three.js](https://threejs.org/)（MIT License）— 用於《星際先鋒 3D》3D 場景渲染。
+- [Google Fonts](https://fonts.google.com/)（SIL Open Font License）— `Noto Serif TC`、`Noto Sans TC`、`JetBrains Mono`、`Orbitron` 字體。
+
+### 4. 一般免責聲明
+- 本網站提供之靜態工具、小遊戲與閱讀筆記僅供個人學習、休閒娛樂與自我成長反思之用，不構成任何形式之專業、財務、醫療或法律建議。
 
 ---
 

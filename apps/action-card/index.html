@@ -3,233 +3,87 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="靜下心想著眼前的問題，抽一張積極思考行動卡，讓未來的你超越現在的自己。支援完全離線使用。" />
   <meta name="theme-color" content="#1E352F" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="積極思考行動卡" />
   <title>積極思考行動卡｜讓未來的你超越現在的自己</title>
-  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
 
-  <!-- 載入 Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 正式靜態 PWA Manifest 與多平台圖示 -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
 
-  <!-- 載入 Google Fonts: 思源宋體 & 思源黑體 -->
+  <!-- 本地離線優先樣式（零外部框架依賴） -->
+  <link rel="stylesheet" href="./styles.css" />
+
+  <!-- Google Fonts（聯網時載入並由 Service Worker 快取供離線使用，未快取時自動退回系統繁中宋體/黑體） -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            paper: {
-              bg: '#F6F3EC',
-              card: '#FFFDF9',
-              warm: '#EFE9DC',
-            },
-            forest: {
-              dark: '#162823',
-              base: '#1E352F',
-              light: '#2C4A42',
-            },
-            amber: {
-              dim: '#9E732B',
-              base: '#C8963E',
-              light: '#E3B96B',
-              pale: '#F5E7C8',
-            }
-          },
-          fontFamily: {
-            serif: ['"Noto Serif TC"', 'serif'],
-            sans: ['"Noto Sans TC"', 'sans-serif'],
-          }
-        }
-      }
-    };
-  </script>
-
-  <style>
-    /* 溫潤手札紙背景質感 */
-    body {
-      background-color: #F6F3EC;
-      background-image: 
-        radial-gradient(circle at 50% 0%, rgba(200, 150, 62, 0.12) 0%, transparent 65%),
-        radial-gradient(rgba(30, 53, 47, 0.04) 1px, transparent 0);
-      background-size: 100% 100%, 16px 16px;
-      min-height: 100dvh;
-      overflow-x: hidden;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    /* 卡背質感：深松墨綠與細膩紙紋 */
-    .card-back-surface {
-      background: linear-gradient(145deg, #243F38 0%, #1E352F 60%, #152622 100%);
-      box-shadow: 
-        0 20px 40px -12px rgba(22, 40, 35, 0.35),
-        0 0 0 1px rgba(200, 150, 62, 0.4),
-        inset 0 1px 1px rgba(255, 255, 255, 0.12);
-      position: relative;
-    }
-
-    /* 卡面質感：溫潤象牙手札紙 */
-    .card-front-surface {
-      background: linear-gradient(160deg, #FFFDF9 0%, #F9F5EB 100%);
-      box-shadow: 
-        0 20px 40px -12px rgba(22, 40, 35, 0.25),
-        0 0 0 1px rgba(200, 150, 62, 0.45),
-        inset 0 0 24px rgba(200, 150, 62, 0.06);
-      position: relative;
-    }
-
-    /* 3D 翻牌容器 */
-    .perspective-1000 {
-      perspective: 1200px;
-    }
-
-    .card-inner {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      transition: transform 0.75s cubic-bezier(0.34, 1.35, 0.64, 1);
-      transform-style: preserve-3d;
-    }
-
-    .card-inner.is-flipped {
-      transform: rotateY(180deg);
-    }
-
-    .card-face {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      -webkit-backface-visibility: hidden;
-      backface-visibility: hidden;
-      border-radius: 1.5rem;
-    }
-
-    .card-revealed {
-      transform: rotateY(180deg);
-    }
-
-    /* 琥珀金文字漸層 */
-    .amber-text-gradient {
-      background: linear-gradient(135deg, #F5E7C8 0%, #C8963E 55%, #A67828 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    /* 直排文字設定 */
-    .vertical-quote {
-      writing-mode: vertical-rl;
-      text-orientation: upright;
-      letter-spacing: 0.16em;
-      line-height: 1.85;
-    }
-
-    .vertical-book {
-      writing-mode: vertical-rl;
-      text-orientation: upright;
-      letter-spacing: 0.14em;
-    }
-
-    /* 抽卡浮現動畫 */
-    @keyframes drawCardAnim {
-      0% { transform: scale(0.94) translateY(14px); opacity: 0.6; }
-      60% { transform: scale(1.02) translateY(-4px); opacity: 1; }
-      100% { transform: scale(1) translateY(0); opacity: 1; }
-    }
-
-    .animate-draw {
-      animation: drawCardAnim 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    /* 自訂捲軸 */
-    ::-webkit-scrollbar {
-      width: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(246, 243, 236, 0.6);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(200, 150, 62, 0.45);
-      border-radius: 9999px;
-    }
-
-    /* 矮螢幕與手機橫向適配 */
-    @media (max-height: 680px) {
-      #cardWrapper {
-        max-width: 260px;
-      }
-      #statusBanner {
-        margin-bottom: 0.4rem;
-      }
-    }
-
-    footer {
-      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
-    }
-  </style>
 </head>
-<body class="font-sans text-forest-dark flex flex-col justify-between selection:bg-amber-base selection:text-white">
+<body>
 
   <!-- 頂部導覽列 -->
-  <header class="w-full max-w-lg mx-auto px-4 pt-4 pb-2 flex items-center justify-between z-10">
-    <div class="flex items-center gap-2.5">
+  <header class="app-header">
+    <div class="brand-wrap">
       <!-- 原創星芒羅盤小圖示 -->
-      <div class="w-9 h-9 rounded-full border border-amber-base/50 bg-forest-base flex items-center justify-center shadow-sm">
-        <svg class="w-5 h-5 text-amber-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <div class="brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <circle cx="12" cy="12" r="9" />
           <path d="M12 3L14.5 9.5L21 12L14.5 14.5L12 21L9.5 14.5L3 12L9.5 9.5L12 3Z" fill="currentColor" fill-opacity="0.25"/>
         </svg>
       </div>
       <div>
-        <h1 class="font-serif text-base sm:text-lg font-bold tracking-wider text-forest-dark">積極思考行動卡</h1>
-        <p class="text-[11px] text-forest-light/80 tracking-wide">收錄牌庫：<span id="deckCountBadge" class="font-bold text-amber-dim">52</span> 張</p>
+        <h1 class="brand-title">積極思考行動卡</h1>
+        <div class="brand-meta">
+          <span>收錄牌庫：<span id="deckCountBadge" class="deck-count">52</span> 張</span>
+          <span id="offlineStatusChip" class="offline-chip hidden">離線可用</span>
+        </div>
       </div>
     </div>
 
     <!-- 右側工具按鈕群 -->
-    <div class="flex items-center gap-2">
-      <a href="../../index.html" title="返回個人首頁"
-        class="px-3 py-1.5 rounded-full text-xs font-medium border border-forest-base/20 bg-white/80 hover:bg-amber-pale/50 text-forest-dark transition flex items-center gap-1 shadow-sm">
-        <span>←</span>
+    <div class="header-actions">
+      <a href="../../index.html" title="返回個人首頁" class="pill-btn">
+        <span aria-hidden="true">←</span>
         <span>首頁</span>
       </a>
-      <button id="dailyModeBtn" onclick="toggleDailyCard()" title="查看今日專屬主牌"
-        class="px-3.5 py-1.5 rounded-full text-xs font-medium border border-forest-base/20 bg-white/80 hover:bg-amber-pale/50 text-forest-dark transition flex items-center gap-1.5 shadow-sm">
-        <span id="dailyDot" class="w-2 h-2 rounded-full bg-amber-base"></span>
+      <button id="dailyModeBtn" type="button" onclick="toggleDailyCard()" title="查看今日專屬主牌" class="pill-btn pill-btn-daily">
+        <span id="dailyDot" class="daily-dot"></span>
         <span>今日主牌</span>
       </button>
     </div>
   </header>
 
   <!-- 中央主舞台：3D 翻卡互動區 -->
-  <main class="flex-1 w-full max-w-lg mx-auto px-5 py-2 flex flex-col items-center justify-center">
-    
+  <main class="app-stage">
+
     <!-- 狀態提示膠囊 -->
-    <div id="statusBanner" class="mb-3 px-4 py-1.5 rounded-full bg-white/90 border border-amber-base/30 text-xs text-forest-base font-medium tracking-wider shadow-sm transition-all">
+    <div id="statusBanner" class="status-banner">
       靜下心想著眼前的問題，點擊卡片翻開行動指引
     </div>
 
     <!-- 卡片比例容器 -->
-    <div id="cardWrapper" role="button" tabindex="0" aria-label="點擊或按 Enter 翻開行動卡" class="w-full max-w-[320px] sm:max-w-[340px] aspect-[3/4.3] perspective-1000 cursor-pointer select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8963E] rounded-[24px]" onclick="handleCardClick()">
+    <div id="cardWrapper" role="button" tabindex="0" aria-label="點擊或按 Enter 翻開行動卡" class="card-wrapper" onclick="handleCardClick()">
       <div id="cardInner" class="card-inner">
-        
+
         <!-- ================= 蓋牌面 (原創星芒羅盤設計) ================= -->
-        <div class="card-face card-back-surface p-5 flex flex-col items-center justify-between border-2 border-amber-base/50">
-          <div class="w-full h-full rounded-2xl border border-amber-base/30 flex flex-col items-center justify-between py-7 px-4 relative">
-            
+        <div class="card-face card-back-surface">
+          <div class="card-back-frame">
+
             <!-- 四角幾何點綴 -->
-            <span class="absolute top-2.5 left-2.5 w-2 h-2 border-t border-l border-amber-light/60"></span>
-            <span class="absolute top-2.5 right-2.5 w-2 h-2 border-t border-r border-amber-light/60"></span>
-            <span class="absolute bottom-2.5 left-2.5 w-2 h-2 border-b border-l border-amber-light/60"></span>
-            <span class="absolute bottom-2.5 right-2.5 w-2 h-2 border-b border-r border-amber-light/60"></span>
+            <span class="corner-mark corner-tl"></span>
+            <span class="corner-mark corner-tr"></span>
+            <span class="corner-mark corner-bl"></span>
+            <span class="corner-mark corner-br"></span>
 
             <!-- 上方：原創幾何星芒羅盤 SVG -->
-            <div class="w-40 h-40 sm:w-44 sm:h-44 flex items-center justify-center mt-2">
-              <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-[0_4px_12px_rgba(0,0,0,0.4)]">
+            <div class="compass-box">
+              <svg viewBox="0 0 200 200" class="compass-svg" aria-hidden="true">
                 <defs>
                   <linearGradient id="compassGold" x1="0%" y1="0%" x2="100%" y2="100%">
                     <stop offset="0%" stop-color="#F5E7C8" />
@@ -241,13 +95,13 @@
                 <circle cx="100" cy="100" r="82" fill="none" stroke="url(#compassGold)" stroke-width="1.2" stroke-dasharray="3 5" />
                 <circle cx="100" cy="100" r="68" fill="none" stroke="url(#compassGold)" stroke-width="1.5" />
                 <circle cx="100" cy="100" r="46" fill="none" stroke="url(#compassGold)" stroke-width="0.8" opacity="0.6" />
-                
+
                 <!-- 45度角細光芒 -->
                 <path d="M100 24 L106 94 L176 100 L106 106 L100 176 L94 106 L24 100 L94 94 Z" fill="url(#compassGold)" opacity="0.25" transform="rotate(45 100 100)" />
-                
+
                 <!-- 主八芒星羅盤指針 -->
                 <path d="M100 16 L112 88 L184 100 L112 112 L100 184 L88 112 L16 100 L88 88 Z" fill="url(#compassGold)" />
-                
+
                 <!-- 中心圓點 -->
                 <circle cx="100" cy="100" r="10" fill="#1E352F" stroke="url(#compassGold)" stroke-width="2.5" />
                 <circle cx="100" cy="100" r="3.5" fill="url(#compassGold)" />
@@ -255,19 +109,15 @@
             </div>
 
             <!-- 中間：原創標題排版 -->
-            <div class="text-center my-1">
-              <p class="text-[10px] tracking-[0.35em] text-amber-light/75 uppercase mb-1.5">ACTION GUIDANCE DECK</p>
-              <h2 class="font-serif text-2xl sm:text-[26px] font-bold tracking-[0.2em] amber-text-gradient drop-shadow">
-                積極思考行動卡
-              </h2>
-              <div class="w-12 h-[1px] bg-amber-base/50 mx-auto my-2.5"></div>
-              <p class="text-[11px] text-amber-pale/80 tracking-[0.2em] animate-pulse">
-                點擊卡片翻開今日指引
-              </p>
+            <div class="card-back-copy">
+              <p class="card-back-kicker">ACTION GUIDANCE DECK</p>
+              <h2 class="card-back-title">積極思考行動卡</h2>
+              <div class="card-back-rule"></div>
+              <p class="card-back-hint">點擊卡片翻開今日指引</p>
             </div>
 
             <!-- 下方：原創極簡印記 -->
-            <div class="flex items-center gap-2 text-[10px] tracking-[0.22em] text-amber-light/70 font-serif">
+            <div class="card-back-seal">
               <span>✦</span>
               <span>超越現在的自己</span>
               <span>✦</span>
@@ -277,41 +127,41 @@
         </div>
 
         <!-- ================= 翻開面 (溫潤手札紙風格) ================= -->
-        <div class="card-face card-revealed card-front-surface p-5 flex flex-col justify-between border-2 border-amber-base/45">
-          <div class="w-full h-full rounded-2xl border border-amber-base/25 p-5 flex flex-col justify-between relative">
-            
+        <div class="card-face card-revealed card-front-surface">
+          <div class="card-front-frame">
+
             <!-- 頂部：編號與原創星芒徽記 -->
-            <div class="flex justify-between items-center border-b border-amber-base/20 pb-2.5">
-              <span id="cardIndexTag" class="text-xs font-mono font-semibold text-amber-dim tracking-widest">#001</span>
-              <div class="flex items-center gap-1.5 text-amber-base">
-                <span class="w-6 h-[1px] bg-amber-base/40"></span>
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <div class="card-front-head">
+              <span id="cardIndexTag" class="card-index-tag">#001</span>
+              <div class="card-star-ornament" aria-hidden="true">
+                <span class="ornament-line"></span>
+                <svg viewBox="0 0 24 24" fill="currentColor">
                   <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" />
                 </svg>
-                <span class="w-6 h-[1px] bg-amber-base/40"></span>
+                <span class="ornament-line"></span>
               </div>
             </div>
 
             <!-- 中央主視覺：左側頁碼與書名 + 右側直排金句 -->
-            <div class="flex-1 flex items-center justify-between gap-3 my-3 overflow-hidden">
-              
+            <div class="card-front-body">
+
               <!-- 左欄：圓圈頁碼與直排書名 -->
-              <div class="flex flex-col items-center justify-center h-full pl-1 sm:pl-2 border-r border-amber-base/15 pr-3">
-                <div class="w-16 h-16 sm:w-[68px] sm:h-[68px] rounded-full border-2 border-amber-base bg-paper-bg flex flex-col items-center justify-center mb-4 shadow-sm shrink-0">
-                  <span class="text-[9px] text-amber-dim tracking-widest uppercase leading-none mb-0.5">PAGE</span>
-                  <span id="cardPage" class="font-serif font-bold text-forest-dark text-sm sm:text-base tracking-tight">P.169</span>
+              <div class="card-left-col">
+                <div class="page-circle">
+                  <span class="page-circle-label">PAGE</span>
+                  <span id="cardPage" class="page-circle-num">P.169</span>
                 </div>
 
-                <div class="flex items-center justify-center text-forest-light text-[11px] sm:text-xs font-serif vertical-book max-h-[185px]">
+                <div class="vertical-book">
                   <span>《</span>
-                  <span id="cardBook" class="my-1">讓未來的你 超越 現在的自己一</span>
+                  <span id="cardBook" class="vertical-book-name">讓未來的你 超越 現在的自己一</span>
                   <span>》</span>
                 </div>
               </div>
 
               <!-- 右欄：主要行動金句 (直排呈現) -->
-              <div class="flex-1 h-full flex items-center justify-center pr-1 sm:pr-2">
-                <p id="cardQuote" class="font-serif font-bold text-forest-dark text-lg sm:text-[21px] vertical-quote max-h-[265px]">
+              <div class="card-quote-col">
+                <p id="cardQuote" class="vertical-quote">
                   態度決定收入深度、職務高度及生活廣度。
                 </p>
               </div>
@@ -319,10 +169,8 @@
             </div>
 
             <!-- 底部提示 -->
-            <div class="text-center pt-2 border-t border-amber-base/20">
-              <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-dim tracking-widest">
-                <span>點擊卡片或下方按鈕查看行動指南</span>
-              </span>
+            <div class="card-front-foot">
+              <span>點擊卡片或下方按鈕查看行動指南</span>
             </div>
 
           </div>
@@ -334,35 +182,31 @@
   </main>
 
   <!-- 底部操作按鈕區 -->
-  <footer class="w-full max-w-lg mx-auto px-5 pt-2 z-10">
-    <div id="preFlipControls" class="flex flex-col gap-2.5">
-      <button onclick="flipCardToBack()"
-        class="w-full py-3.5 px-6 rounded-2xl bg-forest-base hover:bg-forest-light text-amber-pale font-bold text-base tracking-widest shadow-lg shadow-forest-dark/20 active:scale-[0.98] transition transform">
+  <footer class="app-footer">
+    <div id="preFlipControls" class="controls-stack">
+      <button type="button" onclick="flipCardToBack()" class="btn-primary-full">
         翻開這張行動卡
       </button>
     </div>
 
-    <div id="postFlipControls" class="hidden flex-col gap-2.5">
-      <button onclick="openGuideDrawer()"
-        class="w-full py-3.5 px-6 rounded-2xl bg-forest-base hover:bg-forest-light text-amber-pale font-bold text-base tracking-wider shadow-lg shadow-forest-dark/20 active:scale-[0.98] transition transform flex items-center justify-center gap-2">
-        <svg class="w-5 h-5 text-amber-light" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+    <div id="postFlipControls" class="controls-stack hidden">
+      <button type="button" onclick="openGuideDrawer()" class="btn-primary-full">
+        <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
         </svg>
         <span>查看行動指南（小章節）</span>
       </button>
 
-      <div class="grid grid-cols-2 gap-2.5">
-        <button onclick="drawNewCard()"
-          class="py-3 px-4 rounded-xl border border-forest-base/25 bg-white hover:bg-paper-warm text-forest-dark font-medium text-sm tracking-wider active:scale-[0.98] transition flex items-center justify-center gap-1.5 shadow-sm">
-          <svg class="w-4 h-4 text-amber-dim" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <div class="secondary-grid">
+        <button type="button" onclick="drawNewCard()" class="btn-secondary-card">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
           <span>再抽一張</span>
         </button>
 
-        <button onclick="shareCurrentCard()"
-          class="py-3 px-4 rounded-xl border border-forest-base/25 bg-white hover:bg-paper-warm text-forest-dark font-medium text-sm tracking-wider active:scale-[0.98] transition flex items-center justify-center gap-1.5 shadow-sm">
-          <svg class="w-4 h-4 text-amber-dim" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <button type="button" onclick="shareCurrentCard()" class="btn-secondary-card">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
           </svg>
           <span>複製分享金句</span>
@@ -370,89 +214,95 @@
       </div>
     </div>
 
-    <!-- PWA 加到主畫面提示列 -->
-    <div class="mt-4 text-center">
-      <button onclick="openPwaHelpModal()" class="text-[11px] text-forest-light/75 hover:text-forest-dark underline underline-offset-4 transition">
-        如何把此卡片加到手機桌面當 App 使用？
+    <!-- PWA 一鍵安裝與版權聲明列 -->
+    <div id="pwaBar" class="pwa-bar">
+      <button id="nativeInstallBtn" type="button" onclick="triggerNativeInstall()" class="btn-install-native hidden">
+        <span>安裝到桌面（支援離線）</span>
+      </button>
+      <button type="button" onclick="openPwaHelpModal()" class="pwa-help-link">
+        如何加到手機桌面離線使用？
+      </button>
+    </div>
+    <div class="legal-bar">
+      <button type="button" onclick="openCopyrightModal()" class="legal-link">
+        書籍出處與非營利版權聲明
       </button>
     </div>
   </footer>
 
   <!-- ===================================================================== -->
-  <!-- 彈窗 1：行動指南小章節抽屜 (已補回並優化滑動體驗)                       -->
+  <!-- 彈窗 1：行動指南小章節抽屜                                             -->
   <!-- ===================================================================== -->
-  <div id="guideDrawer" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center">
-    <div class="absolute inset-0 bg-forest-dark/65 backdrop-blur-sm transition-opacity" onclick="closeGuideDrawer()"></div>
-    <div class="relative w-full max-w-lg max-h-[88dvh] bg-paper-card border-t-2 sm:border-2 border-amber-base/50 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-draw">
-      
+  <div id="guideDrawer" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="drawerChapterTitle">
+    <div class="modal-backdrop" onclick="closeGuideDrawer()"></div>
+    <div class="drawer-sheet animate-draw">
+
       <!-- 抽屜頂部標題列 -->
-      <div class="px-6 pt-5 pb-4 bg-paper-warm/70 border-b border-amber-base/20 flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-2.5">
-          <span id="drawerPageBadge" class="px-2.5 py-0.5 rounded-full bg-forest-base text-amber-pale font-serif text-xs font-bold tracking-wider">P.169</span>
-          <span id="drawerBook" class="text-xs text-forest-light font-serif truncate max-w-[200px] sm:max-w-[260px]">讓未來的你 超越 現在的自己一</span>
+      <div class="drawer-header">
+        <div class="drawer-meta">
+          <span id="drawerPageBadge" class="drawer-page-badge">P.169</span>
+          <span id="drawerBook" class="drawer-book">讓未來的你 超越 現在的自己一</span>
         </div>
-        <button onclick="closeGuideDrawer()" aria-label="關閉行動指南" class="w-8 h-8 rounded-full bg-white/80 hover:bg-white text-forest-dark flex items-center justify-center shadow-sm transition">
+        <button type="button" onclick="closeGuideDrawer()" aria-label="關閉行動指南" class="drawer-close-btn">
           ✕
         </button>
       </div>
 
       <!-- 抽屜可捲動內文區 -->
-      <div class="p-6 overflow-y-auto space-y-6">
-        
+      <div class="drawer-body">
+
         <!-- 小章節標題與金句回顧 -->
-        <div class="space-y-2.5">
-          <p class="text-[11px] font-bold tracking-[0.2em] text-amber-dim uppercase">ACTION CHAPTER｜行動小章節</p>
-          <h3 id="drawerChapterTitle" class="font-serif text-xl font-bold text-forest-dark leading-snug">
+        <div class="drawer-section">
+          <p class="drawer-kicker">ACTION CHAPTER｜行動小章節</p>
+          <h3 id="drawerChapterTitle" class="drawer-chapter-title">
             你對待小事的態度，決定了人生的格局
           </h3>
-          <div class="p-3.5 rounded-xl bg-forest-base text-amber-pale/95 font-serif text-sm leading-relaxed border-l-4 border-amber-base">
+          <div class="drawer-quote-box">
             「<span id="drawerQuote"></span>」
           </div>
         </div>
 
         <!-- 核心心法解析 -->
-        <div class="space-y-2">
-          <h4 class="font-bold text-sm text-forest-dark flex items-center gap-1.5">
-            <span class="text-amber-base">✦</span> 核心心法解析
+        <div class="drawer-section">
+          <h4 class="drawer-subheading">
+            <span class="star">✦</span> 核心心法解析
           </h4>
-          <p id="drawerInsight" class="text-sm text-forest-base leading-relaxed">
-          </p>
+          <p id="drawerInsight" class="drawer-insight"></p>
         </div>
 
         <!-- 今日可執行的 3 個微行動 -->
-        <div class="space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h4 class="font-bold text-sm text-forest-dark flex items-center gap-1.5">
-              <span class="text-amber-base">✦</span> 推薦做法（點擊可勾選完成）
+        <div class="drawer-section">
+          <div class="drawer-heading-row">
+            <h4 class="drawer-subheading">
+              <span class="star">✦</span> 推薦做法（點擊可勾選完成）
             </h4>
-            <span id="actionProgressText" class="text-[11px] text-amber-dim font-medium">0 / 3 已完成</span>
+            <span id="actionProgressText" class="action-progress">0 / 3 已完成</span>
           </div>
-          <div id="drawerActionsList" class="space-y-2.5">
+          <div id="drawerActionsList" class="actions-list">
             <!-- JS 動態生成微行動項目 -->
           </div>
         </div>
 
         <!-- 自我反思提問 -->
-        <div class="p-4 rounded-2xl bg-amber-pale/35 border border-amber-base/30 space-y-1.5">
-          <p class="text-xs font-bold text-amber-dim tracking-wider flex items-center gap-1.5">
+        <div class="reflection-box">
+          <p class="reflection-label">
             <span>💭</span> 靜心反思提問
           </p>
-          <p id="drawerReflection" class="font-serif text-sm text-forest-dark leading-relaxed font-medium">
-          </p>
+          <p id="drawerReflection" class="reflection-text"></p>
         </div>
 
-        <!-- 實體書對照提示 -->
-        <p class="text-[11px] text-center text-forest-light/70 pt-1">
-          手邊若有實體書，可翻閱至 <span id="drawerPageText" class="font-bold text-forest-dark"></span> 深入閱讀完整章節。
+        <!-- 實體書對照與出處提示 -->
+        <p class="book-ref-note">
+          原著引文整理自 <strong>曾國安 著《讓未來的你 超越 現在的自己》系列</strong>（<strong id="drawerPageText"></strong>），引文版權歸原作者與原出版社所有；鼓勵翻閱實體書閱讀完整章節。
         </p>
       </div>
 
       <!-- 抽屜底部操作列 -->
-      <div class="px-6 py-4 bg-paper-bg border-t border-amber-base/20 flex gap-3 shrink-0">
-        <button onclick="shareCurrentCard()" class="flex-1 py-2.5 px-4 rounded-xl border border-forest-base/25 bg-white hover:bg-paper-warm text-forest-dark font-bold text-sm transition">
+      <div class="drawer-footer">
+        <button type="button" onclick="shareCurrentCard()" class="drawer-btn-secondary">
           複製分享內容
         </button>
-        <button onclick="closeGuideDrawer()" class="flex-1 py-2.5 px-4 rounded-xl bg-forest-base hover:bg-forest-light text-amber-pale font-bold text-sm transition">
+        <button type="button" onclick="closeGuideDrawer()" class="drawer-btn-primary">
           開始行動
         </button>
       </div>
@@ -462,25 +312,58 @@
   <!-- ===================================================================== -->
   <!-- 彈窗 2：PWA 手機安裝教學                                               -->
   <!-- ===================================================================== -->
-  <div id="pwaHelpModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
-    <div class="absolute inset-0 bg-forest-dark/65 backdrop-blur-sm" onclick="closePwaHelpModal()"></div>
-    <div class="relative w-full max-w-md bg-paper-card border border-amber-base/50 rounded-2xl p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between border-b border-amber-base/20 pb-3">
-        <h3 class="font-serif text-lg font-bold text-forest-dark">加到手機主畫面 (PWA)</h3>
-        <button onclick="closePwaHelpModal()" class="text-forest-light hover:text-forest-dark">✕</button>
+  <div id="pwaHelpModal" class="modal-overlay modal-overlay-center hidden" role="dialog" aria-modal="true" aria-labelledby="pwaHelpTitle">
+    <div class="modal-backdrop" onclick="closePwaHelpModal()"></div>
+    <div class="help-dialog">
+      <div class="help-dialog-head">
+        <h3 id="pwaHelpTitle">加到桌面當離線 App 使用 (PWA)</h3>
+        <button type="button" onclick="closePwaHelpModal()" aria-label="關閉教學" class="drawer-close-btn">✕</button>
       </div>
-      <div class="space-y-3 text-sm text-forest-base leading-relaxed">
-        <p><strong class="text-forest-dark">iPhone (Safari)：</strong><br/>點擊瀏覽器底部的「分享」圖示（方框向上箭頭）→ 往下滑選擇<strong>「加入主畫面」</strong>即可像原生 App 一樣全螢幕開啟。</p>
-        <p><strong class="text-forest-dark">Android (Chrome)：</strong><br/>點擊右上角「⋮」選單 → 選擇<strong>「加到主畫面」</strong>或<strong>「安裝應用程式」</strong>。</p>
+      <div class="help-dialog-body">
+        <p><strong>iPhone / iPad (Safari)：</strong><br/>點擊瀏覽器底部的「分享」圖示（方框向上箭頭）→ 往下滑選擇<strong>「加入主畫面」</strong>即可全螢幕開啟。</p>
+        <p><strong>Android (Chrome) / 桌機 Chrome、Edge：</strong><br/>點擊瀏覽器右上角選單或網址列旁的安裝圖示 → 選擇<strong>「安裝應用程式」</strong>或<strong>「加到主畫面」</strong>。</p>
+        <div class="help-offline-note">
+          ✦ 本 App 已內建離線快取與完整 52 張牌庫，開啟過一次後即使在飛航模式或無網路環境下也能完整抽牌與勾選行動紀錄。
+        </div>
       </div>
-      <button onclick="closePwaHelpModal()" class="w-full py-2.5 rounded-xl bg-forest-base text-amber-pale font-bold text-sm">
+      <button type="button" onclick="closePwaHelpModal()" class="drawer-btn-primary">
         我知道了
       </button>
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- 彈窗 3：書籍出處與非營利版權聲明                                        -->
+  <!-- ===================================================================== -->
+  <div id="copyrightModal" class="modal-overlay modal-overlay-center hidden" role="dialog" aria-modal="true" aria-labelledby="copyrightTitle">
+    <div class="modal-backdrop" onclick="closeCopyrightModal()"></div>
+    <div class="help-dialog">
+      <div class="help-dialog-head">
+        <h3 id="copyrightTitle">書籍出處與版權聲明</h3>
+        <button type="button" onclick="closeCopyrightModal()" aria-label="關閉聲明" class="drawer-close-btn">✕</button>
+      </div>
+      <div class="help-dialog-body">
+        <p><strong>原著出處與著作權歸屬：</strong><br/>本工具收錄之卡片金句與頁碼整理自<strong>曾國安 著《讓未來的你 超越 現在的自己一》、《讓未來的你 超越 現在的自己二》</strong>。所有原著書名、頁碼與引用金句之著作權均歸屬原作者與原出版社所有。</p>
+        <p><strong>非營利與非官方聲明：</strong><br/>本應用程式純屬個人非營利之閱讀筆記整理與自我成長練習工具，與原作者及出版社無關，非官方授權出版品，亦不涉任何商業營利行為，誠摯鼓勵支持並購買實體原書閱讀完整內容。</p>
+        <p><strong>權利人聯絡與下架管道：</strong><br/>若原作者、出版社或相關權利人認為本工具內容有任何不妥或侵權疑慮，請來信至 <a href="mailto:wright0418.wu@gmail.com" class="legal-email">wright0418.wu@gmail.com</a>，本人將於接獲通知後立即配合修改或移除。</p>
+        <div class="help-offline-note">
+          © 2026 奇峯 (Wright) All Rights Reserved. 本網頁之互動程式、介面設計與原創星芒圖示版權所有。
+        </div>
+      </div>
+      <button type="button" onclick="closeCopyrightModal()" class="drawer-btn-primary">
+        我了解了
+      </button>
+    </div>
+  </div>
+
+  <!-- Service Worker 新版本更新提示條 -->
+  <div id="swUpdateBanner" class="update-banner hidden" role="status" aria-live="polite">
+    <span>行動卡有新版本可用</span>
+    <button type="button" onclick="applyServiceWorkerUpdate()">立即更新</button>
+  </div>
+
   <!-- 輕量級訊息提示框 -->
-  <div id="toastMsg" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-forest-dark text-amber-pale font-bold text-xs shadow-xl opacity-0 pointer-events-none transition-opacity duration-300">
+  <div id="toastMsg" class="toast-msg" role="status" aria-live="polite">
     提示訊息
   </div>
 
@@ -1226,15 +1109,26 @@
     let isFlipped = false;
     let isDailyMode = false;
     let checkedActionsState = {};
+    let deferredInstallPrompt = null;
+    let waitingServiceWorker = null;
 
     // =========================================================================
-    // 2. 初始化與 PWA 動態 Manifest 設定
+    // 2. 初始化、離線 Service Worker 與 PWA 原生安裝
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       loadCheckedState();
       initDeck();
-      setupDynamicManifest();
-      pickInitialCard();
+      setupNetworkStatus();
+      setupInstallPrompt();
+      registerServiceWorker();
+
+      // 支援 PWA 桌面捷徑：長按圖示選擇「今日專屬主牌」(?mode=daily)
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'daily') {
+        toggleDailyCard();
+      } else {
+        pickInitialCard();
+      }
     });
 
     function loadCheckedState() {
@@ -1262,29 +1156,124 @@
       return `${year}-${month}-${day}`;
     }
 
-    function setupDynamicManifest() {
-      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#1E352F"/><circle cx="96" cy="96" r="64" fill="none" stroke="#C8963E" stroke-width="3"/><path d="M96 32L106 86L160 96L106 106L96 160L86 106L32 96L86 86Z" fill="#C8963E"/></svg>`;
-      const iconUrl = "data:image/svg+xml;base64," + btoa(svgIcon);
+    function updateOfflineChip(state) {
+      const chip = document.getElementById('offlineStatusChip');
+      if (!chip) return;
+      if (state === 'offline') {
+        chip.textContent = '離線模式';
+        chip.classList.remove('hidden');
+        chip.classList.add('is-offline');
+      } else if (state === 'ready') {
+        chip.textContent = '離線就緒';
+        chip.classList.remove('hidden', 'is-offline');
+      }
+    }
 
-      const manifest = {
-        name: "積極思考行動卡",
-        short_name: "行動卡",
-        description: "遇到問題不知道怎麼行動時，抽一張積極思考行動卡，讓未來的你超越現在的自己。",
-        start_url: "./",
-        display: "standalone",
-        background_color: "#F6F3EC",
-        theme_color: "#1E352F",
-        icons: [
-          { src: iconUrl, sizes: "192x192", type: "image/svg+xml" },
-          { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }
-        ]
-      };
-      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-      const manifestURL = URL.createObjectURL(blob);
-      const link = document.createElement('link');
-      link.rel = 'manifest';
-      link.href = manifestURL;
-      document.head.appendChild(link);
+    function setupNetworkStatus() {
+      if (!navigator.onLine) {
+        updateOfflineChip('offline');
+      }
+      window.addEventListener('offline', () => {
+        updateOfflineChip('offline');
+        showToast('已切換至離線模式，全部 52 張卡片皆可正常使用');
+      });
+      window.addEventListener('online', () => {
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          updateOfflineChip('ready');
+        }
+        showToast('網路已恢復連線');
+      });
+    }
+
+    function setupInstallPrompt() {
+      const installBtn = document.getElementById('nativeInstallBtn');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installBtn) installBtn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (installBtn) installBtn.classList.add('hidden');
+        showToast('已成功安裝「積極思考行動卡」到桌面！');
+      });
+    }
+
+    async function triggerNativeInstall() {
+      if (!deferredInstallPrompt) {
+        openPwaHelpModal();
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      try {
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('正在安裝行動卡 App...');
+        }
+      } catch (e) {
+        // 忽略使用者取消
+      }
+      deferredInstallPrompt = null;
+      const installBtn = document.getElementById('nativeInstallBtn');
+      if (installBtn) installBtn.classList.add('hidden');
+    }
+
+    function showUpdateBanner(worker) {
+      waitingServiceWorker = worker;
+      const banner = document.getElementById('swUpdateBanner');
+      if (banner) banner.classList.remove('hidden');
+    }
+
+    function applyServiceWorkerUpdate() {
+      if (waitingServiceWorker) {
+        waitingServiceWorker.postMessage({ type: 'SKIP_WAITING' });
+      }
+    }
+
+    function registerServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+        return;
+      }
+
+      let reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloading) return;
+        reloading = true;
+        window.location.reload();
+      });
+
+      window.addEventListener('load', async () => {
+        try {
+          const registration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+
+          if (registration.waiting) {
+            showUpdateBanner(registration.waiting);
+          }
+
+          if (navigator.serviceWorker.controller || registration.active) {
+            updateOfflineChip(navigator.onLine ? 'ready' : 'offline');
+          }
+
+          registration.addEventListener('updatefound', () => {
+            const newWorker = registration.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed') {
+                if (navigator.serviceWorker.controller) {
+                  showUpdateBanner(newWorker);
+                } else {
+                  updateOfflineChip(navigator.onLine ? 'ready' : 'offline');
+                  showToast('離線快取完成，日後沒網路也能使用 ✨');
+                }
+              }
+            });
+          });
+        } catch (err) {
+          // 靜默失敗，不影響正常使用
+        }
+      });
     }
 
     function initDeck() {
@@ -1337,16 +1326,20 @@
         if (isChecked) completedCount++;
 
         const item = document.createElement('label');
-        item.className = `flex items-start gap-3 p-3.5 rounded-xl border transition cursor-pointer ${
-          isChecked 
-            ? 'bg-amber-pale/40 border-amber-base text-forest-dark' 
-            : 'bg-paper-bg border-amber-base/20 text-forest-base hover:border-amber-base/50'
-        }`;
-        item.innerHTML = `
-          <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleActionCheck('${key}')"
-            class="mt-1 w-4 h-4 accent-[#1E352F] rounded cursor-pointer shrink-0" />
-          <span class="text-sm leading-relaxed ${isChecked ? 'line-through opacity-65' : ''}">${actionText}</span>
-        `;
+        item.className = isChecked ? 'action-item is-checked' : 'action-item';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'action-checkbox';
+        checkbox.checked = isChecked;
+        checkbox.addEventListener('change', () => toggleActionCheck(key));
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'action-text';
+        textSpan.textContent = actionText;
+
+        item.appendChild(checkbox);
+        item.appendChild(textSpan);
         actionsContainer.appendChild(item);
       });
 
@@ -1375,9 +1368,8 @@
       document.getElementById('cardInner').classList.add('is-flipped');
       document.getElementById('preFlipControls').classList.add('hidden');
       document.getElementById('postFlipControls').classList.remove('hidden');
-      document.getElementById('postFlipControls').classList.add('flex');
-      document.getElementById('statusBanner').textContent = isDailyMode 
-        ? '這是你今天的專屬主牌，點擊卡片可看詳細行動指南' 
+      document.getElementById('statusBanner').textContent = isDailyMode
+        ? '這是你今天的專屬主牌，點擊卡片可看詳細行動指南'
         : '指引已揭曉！點擊卡片或下方按鈕查看行動小章節';
     }
 
@@ -1388,7 +1380,6 @@
       isFlipped = false;
       document.getElementById('cardInner').classList.remove('is-flipped');
       document.getElementById('postFlipControls').classList.add('hidden');
-      document.getElementById('postFlipControls').classList.remove('flex');
       document.getElementById('preFlipControls').classList.remove('hidden');
       document.getElementById('statusBanner').textContent = '重新洗牌中... 點擊卡片翻開新指引';
 
@@ -1450,11 +1441,11 @@
       const btn = document.getElementById('dailyModeBtn');
       const dot = document.getElementById('dailyDot');
       if (isDailyMode) {
-        btn.classList.add('border-amber-base', 'bg-amber-pale/70');
-        dot.classList.add('animate-ping');
+        btn.classList.add('is-active');
+        dot.classList.add('is-pulsing');
       } else {
-        btn.classList.remove('border-amber-base', 'bg-amber-pale/70');
-        dot.classList.remove('animate-ping');
+        btn.classList.remove('is-active');
+        dot.classList.remove('is-pulsing');
       }
     }
 
@@ -1479,11 +1470,13 @@
       if (e.key === 'Escape') {
         closeGuideDrawer();
         closePwaHelpModal();
+        closeCopyrightModal();
         return;
       }
       const isModalOpen =
         !document.getElementById('guideDrawer')?.classList.contains('hidden') ||
-        !document.getElementById('pwaHelpModal')?.classList.contains('hidden');
+        !document.getElementById('pwaHelpModal')?.classList.contains('hidden') ||
+        !document.getElementById('copyrightModal')?.classList.contains('hidden');
       if (!isModalOpen && (e.key === 'Enter' || e.key === ' ') && document.activeElement === document.getElementById('cardWrapper')) {
         e.preventDefault();
         handleCardClick();
@@ -1493,8 +1486,8 @@
     async function shareCurrentCard() {
       if (!currentCard) return;
       const cleanQuote = currentCard.quote.replace(/\n/g, '');
-      const shareText = `【積極思考行動卡｜${currentCard.page}】\n「${cleanQuote}」\n\n💡 ${currentCard.chapterTitle}\n${currentCard.insight}\n\n📖 出處：《${currentCard.book}》`;
-      
+      const shareText = `【積極思考行動卡｜${currentCard.page}】\n「${cleanQuote}」\n\n💡 ${currentCard.chapterTitle}\n${currentCard.insight}\n\n📖 引文出處：曾國安 著《${currentCard.book}》（個人非營利閱讀筆記）`;
+
       try {
         if (navigator.clipboard && window.isSecureContext) {
           await navigator.clipboard.writeText(shareText);
@@ -1531,14 +1524,22 @@
       document.getElementById('pwaHelpModal').classList.add('hidden');
     }
 
+    function openCopyrightModal() {
+      document.getElementById('copyrightModal').classList.remove('hidden');
+    }
+
+    function closeCopyrightModal() {
+      document.getElementById('copyrightModal').classList.add('hidden');
+    }
+
     let toastTimer = null;
     function showToast(msg) {
       const toast = document.getElementById('toastMsg');
       toast.textContent = msg;
-      toast.classList.remove('opacity-0');
+      toast.classList.add('is-visible');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
-        toast.classList.add('opacity-0');
+        toast.classList.remove('is-visible');
       }, 2400);
     }
   </script>

@@ -33,8 +33,12 @@ wright0418.github.io/
 │   ├── game-05.html              # 遊戲 05：預備佔位頁
 │   └── game-06.html              # 遊戲 06：預備佔位頁
 ├── apps/                         # 獨立網頁工具 / App 分頁
-│   └── action-card/
-│       └── index.html            # 積極思考行動卡（原 actionApp.html，52 張牌庫 3D 翻牌）
+│   └── action-card/              # 積極思考行動卡（完全離線可用 PWA）
+│       ├── index.html            # 主頁與 52 張內建牌庫
+│       ├── styles.css            # 零外部 CDN 依賴的本地樣式表
+│       ├── manifest.webmanifest  # 正式靜態 PWA Manifest（含 shortcuts）
+│       ├── sw.js                 # 離線優先 Service Worker（scope: /apps/action-card/）
+│       └── icons/                # icon.svg、icon-192/512、maskable-512、apple-touch-icon
 └── docs/
     └── HANDOFF.md                # 本維護交接文件
 ```
@@ -60,10 +64,10 @@ wright0418.github.io/
   - `game-02.html`：支援鍵盤與手機／平板 6 鍵觸控操作列（左移、旋轉、右移、緩降、直落、創意變形），含 `touch-action: manipulation`。
   - `game-03.html`：支援鍵盤、滑鼠與觸控拖曳（含 `touch-action: none`）。
 
-### C. 積極思考行動卡（`apps/action-card/index.html`）
-- 單檔完整靜態 App（Tailwind CDN + 自訂樣式與 52 張牌庫資料），頂部右側提供「← 首頁」（`../../index.html`）連結。
-- 已解除 `user-scalable=no` 縮放鎖定、補上 `viewport-fit=cover`、`env(safe-area-inset-bottom)`、矮螢幕（`max-height: 680px`）適配。
-- 主卡片 `#cardWrapper` 支援鍵盤聚焦與 `Enter`/`Space` 翻牌（且已加入彈窗開啟時的防誤觸判斷）。
+### C. 積極思考行動卡（`apps/action-card/`｜完全離線可用 PWA）
+- **零外部框架依賴**：已完全移除 `cdn.tailwindcss.com` 改用本地靜態 `styles.css`，搭配正式 `manifest.webmanifest`、多尺寸 PNG/SVG 圖示與離線優先 `sw.js`（`scope: ./`）。
+- **離線與更新機制**：`sw.js` 預快取全部 App Shell 資源並獨立快取 Google Fonts；離線時可完整抽牌、查看指南並透過 `localStorage` 保存勾選進度；更新版本時只要遞增 `sw.js` 的 `APP_CACHE` 版本號，前端會自動顯示「立即更新」提示條。
+- **安裝與操控體驗**：支援 `beforeinstallprompt` 原生一鍵安裝、PWA 桌面捷徑（`?mode=daily` 直達今日主牌）、鍵盤 `Enter`/`Space`/`Esc` 操控、矮螢幕適配與 `env(safe-area-inset-bottom)` 安全區。
 
 ---
 
