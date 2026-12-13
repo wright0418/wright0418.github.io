@@ -3,7 +3,7 @@
    Scope: /apps/action-card/
    ========================================================================== */
 
-const APP_CACHE = 'action-card-shell-v2';
+const APP_CACHE = 'action-card-shell-v3';
 const FONT_CACHE = 'action-card-fonts-v1';
 
 const PRECACHE_URLS = [
@@ -102,12 +102,14 @@ self.addEventListener('fetch', (event) => {
     caches.open(APP_CACHE).then((cache) =>
       cache.match(request, { ignoreSearch: true }).then((cached) => {
         if (cached) return cached;
-        return fetch(request).then((response) => {
-          if (response && response.ok) {
-            cache.put(request, response.clone());
-          }
-          return response;
-        });
+        return fetch(request)
+          .then((response) => {
+            if (response && response.ok) {
+              cache.put(request, response.clone());
+            }
+            return response;
+          })
+          .catch(() => new Response('', { status: 503, statusText: 'Offline' }));
       })
     )
   );

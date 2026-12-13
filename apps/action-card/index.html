@@ -1104,12 +1104,12 @@
     // 狀態管理變數
     let cardsDeck = [];
     let currentCard = null;
-    let currentIndex = 0;
     let isFlipped = false;
     let isDailyMode = false;
     let checkedActionsState = {};
     let deferredInstallPrompt = null;
     let waitingServiceWorker = null;
+    let shouldReloadOnControllerChange = false;
 
     // =========================================================================
     // 2. 初始化、離線 Service Worker 與 PWA 原生安裝
@@ -1226,6 +1226,7 @@
 
     function applyServiceWorkerUpdate() {
       if (waitingServiceWorker) {
+        shouldReloadOnControllerChange = true;
         waitingServiceWorker.postMessage({ type: 'SKIP_WAITING' });
       }
     }
@@ -1238,7 +1239,7 @@
 
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading) return;
+        if (!shouldReloadOnControllerChange || reloading) return;
         reloading = true;
         window.location.reload();
       });
@@ -1291,9 +1292,9 @@
     // 3. 抽卡與翻牌核心邏輯
     // =========================================================================
     function pickInitialCard() {
-      currentIndex = Math.floor(Math.random() * cardsDeck.length);
-      currentCard = cardsDeck[currentIndex];
-      renderCardData(currentCard, currentIndex);
+      const idx = Math.floor(Math.random() * cardsDeck.length);
+      currentCard = cardsDeck[idx];
+      renderCardData(currentCard);
     }
 
     function renderCardData(card) {
@@ -1346,7 +1347,7 @@
     function toggleActionCheck(key) {
       checkedActionsState[key] = !checkedActionsState[key];
       saveCheckedState();
-      renderCardData(currentCard, currentIndex);
+      renderCardData(currentCard);
       if (checkedActionsState[key]) {
         showToast('太棒了！已記錄這項承諾行動 ✨');
       }
@@ -1394,9 +1395,8 @@
             safety++;
           }
         }
-        currentIndex = nextIdx;
-        currentCard = cardsDeck[currentIndex];
-        renderCardData(currentCard, currentIndex);
+        currentCard = cardsDeck[nextIdx];
+        renderCardData(currentCard);
       }, 220);
     }
 
@@ -1419,9 +1419,8 @@
         } catch (e) {}
       }
 
-      currentIndex = foundIdx;
-      currentCard = cardsDeck[currentIndex];
-      renderCardData(currentCard, currentIndex);
+      currentCard = cardsDeck[foundIdx];
+      renderCardData(currentCard);
 
       const wrapper = document.getElementById('cardWrapper');
       wrapper.classList.remove('animate-draw');
