@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="30" fill="#1E352F" />
+  <circle cx="32" cy="32" r="26" fill="none" stroke="#C8963E" stroke-width="1.5" opacity="0.85" />
+  <text x="32" y="42" text-anchor="middle" fill="#F5E7C8" font-family="'Noto Serif TC', Georgia, serif" font-size="28" font-weight="700">峯</text>
+</svg>

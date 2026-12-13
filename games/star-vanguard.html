@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>星際先鋒 STAR VANGUARD 3D</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
   <!-- 載入科幻與繁體中文字型 -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,7 +12,7 @@
   <!-- 載入 Three.js r128 (cdnjs) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
-  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="star-vanguard.css" />
 </head>
 <body>
   <!-- 3D 渲染畫布容器 -->
@@ -54,7 +55,7 @@
         <button id="btn-camera" class="hud-btn" title="切換視角 (C)">🎥 視角</button>
         <button id="btn-mute" class="hud-btn" title="靜音切換 (M)">🔊 音效</button>
         <button id="btn-pause" class="hud-btn" title="暫停 (P / Esc)">⏸</button>
-        <a href="../index.html" class="hud-btn" title="返回遊戲大廳">🏠 大廳</a>
+        <a href="index.html" class="hud-btn" title="返回遊戲大廳">🏠 大廳</a>
       </div>
     </div>
 
@@ -141,7 +142,7 @@
       </div>
 
       <button id="btn-start" class="btn-primary">🚀 開始任務</button>
-      <a href="../index.html" class="btn-secondary back-hub-btn">🏠 返回遊戲大廳</a>
+      <a href="index.html" class="btn-secondary back-hub-btn">🏠 返回遊戲大廳</a>
     </div>
   </div>
 
@@ -155,7 +156,7 @@
       </p>
       <button id="btn-resume" class="btn-primary">▶ 繼續任務</button>
       <button id="btn-restart-pause" class="btn-secondary">↺ 重新開始</button>
-      <a href="../index.html" class="btn-secondary back-hub-btn">🏠 返回遊戲大廳</a>
+      <a href="index.html" class="btn-secondary back-hub-btn">🏠 返回遊戲大廳</a>
     </div>
   </div>
 
@@ -186,7 +187,7 @@
       </div>
 
       <button id="btn-retry" class="btn-primary">🔥 再次出擊</button>
-      <a href="../index.html" class="btn-secondary back-hub-btn">🏠 返回遊戲大廳</a>
+      <a href="index.html" class="btn-secondary back-hub-btn">🏠 返回遊戲大廳</a>
     </div>
   </div>
 
@@ -196,6 +197,6 @@
     <p id="error-box-msg"></p>
   </div>
 
-  <script src="../game.js"></script>
+  <script src="star-vanguard.js"></script>
 </body>
 </html>

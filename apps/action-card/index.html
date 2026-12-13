@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1E352F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="積極思考行動卡" />
+  <title>積極思考行動卡｜讓未來的你超越現在的自己</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- 載入 Google Fonts: 思源宋體 & 思源黑體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: {
+              bg: '#F6F3EC',
+              card: '#FFFDF9',
+              warm: '#EFE9DC',
+            },
+            forest: {
+              dark: '#162823',
+              base: '#1E352F',
+              light: '#2C4A42',
+            },
+            amber: {
+              dim: '#9E732B',
+              base: '#C8963E',
+              light: '#E3B96B',
+              pale: '#F5E7C8',
+            }
+          },
+          fontFamily: {
+            serif: ['"Noto Serif TC"', 'serif'],
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 溫潤手札紙背景質感 */
+    body {
+      background-color: #F6F3EC;
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(200, 150, 62, 0.12) 0%, transparent 65%),
+        radial-gradient(rgba(30, 53, 47, 0.04) 1px, transparent 0);
+      background-size: 100% 100%, 16px 16px;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 卡背質感：深松墨綠與細膩紙紋 */
+    .card-back-surface {
+      background: linear-gradient(145deg, #243F38 0%, #1E352F 60%, #152622 100%);
+      box-shadow: 
+        0 20px 40px -12px rgba(22, 40, 35, 0.35),
+        0 0 0 1px rgba(200, 150, 62, 0.4),
+        inset 0 1px 1px rgba(255, 255, 255, 0.12);
+      position: relative;
+    }
+
+    /* 卡面質感：溫潤象牙手札紙 */
+    .card-front-surface {
+      background: linear-gradient(160deg, #FFFDF9 0%, #F9F5EB 100%);
+      box-shadow: 
+        0 20px 40px -12px rgba(22, 40, 35, 0.25),
+        0 0 0 1px rgba(200, 150, 62, 0.45),
+        inset 0 0 24px rgba(200, 150, 62, 0.06);
+      position: relative;
+    }
+
+    /* 3D 翻牌容器 */
+    .perspective-1000 {
+      perspective: 1200px;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.75s cubic-bezier(0.34, 1.35, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+
+    .card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      border-radius: 1.5rem;
+    }
+
+    .card-revealed {
+      transform: rotateY(180deg);
+    }
+
+    /* 琥珀金文字漸層 */
+    .amber-text-gradient {
+      background: linear-gradient(135deg, #F5E7C8 0%, #C8963E 55%, #A67828 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* 直排文字設定 */
+    .vertical-quote {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      letter-spacing: 0.16em;
+      line-height: 1.85;
+    }
+
+    .vertical-book {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      letter-spacing: 0.14em;
+    }
+
+    /* 抽卡浮現動畫 */
+    @keyframes drawCardAnim {
+      0% { transform: scale(0.94) translateY(14px); opacity: 0.6; }
+      60% { transform: scale(1.02) translateY(-4px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .animate-draw {
+      animation: drawCardAnim 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(246, 243, 236, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(200, 150, 62, 0.45);
+      border-radius: 9999px;
+    }
+
+    /* 矮螢幕與手機橫向適配 */
+    @media (max-height: 680px) {
+      #cardWrapper {
+        max-width: 260px;
+      }
+      #statusBanner {
+        margin-bottom: 0.4rem;
+      }
+    }
+
+    footer {
+      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="font-sans text-forest-dark flex flex-col justify-between selection:bg-amber-base selection:text-white">
+
+  <!-- 頂部導覽列 -->
+  <header class="w-full max-w-lg mx-auto px-4 pt-4 pb-2 flex items-center justify-between z-10">
+    <div class="flex items-center gap-2.5">
+      <!-- 原創星芒羅盤小圖示 -->
+      <div class="w-9 h-9 rounded-full border border-amber-base/50 bg-forest-base flex items-center justify-center shadow-sm">
+        <svg class="w-5 h-5 text-amber-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 3L14.5 9.5L21 12L14.5 14.5L12 21L9.5 14.5L3 12L9.5 9.5L12 3Z" fill="currentColor" fill-opacity="0.25"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-serif text-base sm:text-lg font-bold tracking-wider text-forest-dark">積極思考行動卡</h1>
+        <p class="text-[11px] text-forest-light/80 tracking-wide">收錄牌庫：<span id="deckCountBadge" class="font-bold text-amber-dim">52</span> 張</p>
+      </div>
+    </div>
+
+    <!-- 右側工具按鈕群 -->
+    <div class="flex items-center gap-2">
+      <a href="../../index.html" title="返回個人首頁"
+        class="px-3 py-1.5 rounded-full text-xs font-medium border border-forest-base/20 bg-white/80 hover:bg-amber-pale/50 text-forest-dark transition flex items-center gap-1 shadow-sm">
+        <span>←</span>
+        <span>首頁</span>
+      </a>
+      <button id="dailyModeBtn" onclick="toggleDailyCard()" title="查看今日專屬主牌"
+        class="px-3.5 py-1.5 rounded-full text-xs font-medium border border-forest-base/20 bg-white/80 hover:bg-amber-pale/50 text-forest-dark transition flex items-center gap-1.5 shadow-sm">
+        <span id="dailyDot" class="w-2 h-2 rounded-full bg-amber-base"></span>
+        <span>今日主牌</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 中央主舞台：3D 翻卡互動區 -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-5 py-2 flex flex-col items-center justify-center">
+    
+    <!-- 狀態提示膠囊 -->
+    <div id="statusBanner" class="mb-3 px-4 py-1.5 rounded-full bg-white/90 border border-amber-base/30 text-xs text-forest-base font-medium tracking-wider shadow-sm transition-all">
+      靜下心想著眼前的問題，點擊卡片翻開行動指引
+    </div>
+
+    <!-- 卡片比例容器 -->
+    <div id="cardWrapper" role="button" tabindex="0" aria-label="點擊或按 Enter 翻開行動卡" class="w-full max-w-[320px] sm:max-w-[340px] aspect-[3/4.3] perspective-1000 cursor-pointer select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8963E] rounded-[24px]" onclick="handleCardClick()">
+      <div id="cardInner" class="card-inner">
+        
+        <!-- ================= 蓋牌面 (原創星芒羅盤設計) ================= -->
+        <div class="card-face card-back-surface p-5 flex flex-col items-center justify-between border-2 border-amber-base/50">
+          <div class="w-full h-full rounded-2xl border border-amber-base/30 flex flex-col items-center justify-between py-7 px-4 relative">
+            
+            <!-- 四角幾何點綴 -->
+            <span class="absolute top-2.5 left-2.5 w-2 h-2 border-t border-l border-amber-light/60"></span>
+            <span class="absolute top-2.5 right-2.5 w-2 h-2 border-t border-r border-amber-light/60"></span>
+            <span class="absolute bottom-2.5 left-2.5 w-2 h-2 border-b border-l border-amber-light/60"></span>
+            <span class="absolute bottom-2.5 right-2.5 w-2 h-2 border-b border-r border-amber-light/60"></span>
+
+            <!-- 上方：原創幾何星芒羅盤 SVG -->
+            <div class="w-40 h-40 sm:w-44 sm:h-44 flex items-center justify-center mt-2">
+              <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-[0_4px_12px_rgba(0,0,0,0.4)]">
+                <defs>
+                  <linearGradient id="compassGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#F5E7C8" />
+                    <stop offset="50%" stop-color="#C8963E" />
+                    <stop offset="100%" stop-color="#9E732B" />
+                  </linearGradient>
+                </defs>
+                <!-- 外層雙同心圓與刻度 -->
+                <circle cx="100" cy="100" r="82" fill="none" stroke="url(#compassGold)" stroke-width="1.2" stroke-dasharray="3 5" />
+                <circle cx="100" cy="100" r="68" fill="none" stroke="url(#compassGold)" stroke-width="1.5" />
+                <circle cx="100" cy="100" r="46" fill="none" stroke="url(#compassGold)" stroke-width="0.8" opacity="0.6" />
+                
+                <!-- 45度角細光芒 -->
+                <path d="M100 24 L106 94 L176 100 L106 106 L100 176 L94 106 L24 100 L94 94 Z" fill="url(#compassGold)" opacity="0.25" transform="rotate(45 100 100)" />
+                
+                <!-- 主八芒星羅盤指針 -->
+                <path d="M100 16 L112 88 L184 100 L112 112 L100 184 L88 112 L16 100 L88 88 Z" fill="url(#compassGold)" />
+                
+                <!-- 中心圓點 -->
+                <circle cx="100" cy="100" r="10" fill="#1E352F" stroke="url(#compassGold)" stroke-width="2.5" />
+                <circle cx="100" cy="100" r="3.5" fill="url(#compassGold)" />
+              </svg>
+            </div>
+
+            <!-- 中間：原創標題排版 -->
+            <div class="text-center my-1">
+              <p class="text-[10px] tracking-[0.35em] text-amber-light/75 uppercase mb-1.5">ACTION GUIDANCE DECK</p>
+              <h2 class="font-serif text-2xl sm:text-[26px] font-bold tracking-[0.2em] amber-text-gradient drop-shadow">
+                積極思考行動卡
+              </h2>
+              <div class="w-12 h-[1px] bg-amber-base/50 mx-auto my-2.5"></div>
+              <p class="text-[11px] text-amber-pale/80 tracking-[0.2em] animate-pulse">
+                點擊卡片翻開今日指引
+              </p>
+            </div>
+
+            <!-- 下方：原創極簡印記 -->
+            <div class="flex items-center gap-2 text-[10px] tracking-[0.22em] text-amber-light/70 font-serif">
+              <span>✦</span>
+              <span>超越現在的自己</span>
+              <span>✦</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ================= 翻開面 (溫潤手札紙風格) ================= -->
+        <div class="card-face card-revealed card-front-surface p-5 flex flex-col justify-between border-2 border-amber-base/45">
+          <div class="w-full h-full rounded-2xl border border-amber-base/25 p-5 flex flex-col justify-between relative">
+            
+            <!-- 頂部：編號與原創星芒徽記 -->
+            <div class="flex justify-between items-center border-b border-amber-base/20 pb-2.5">
+              <span id="cardIndexTag" class="text-xs font-mono font-semibold text-amber-dim tracking-widest">#001</span>
+              <div class="flex items-center gap-1.5 text-amber-base">
+                <span class="w-6 h-[1px] bg-amber-base/40"></span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" />
+                </svg>
+                <span class="w-6 h-[1px] bg-amber-base/40"></span>
+              </div>
+            </div>
+
+            <!-- 中央主視覺：左側頁碼與書名 + 右側直排金句 -->
+            <div class="flex-1 flex items-center justify-between gap-3 my-3 overflow-hidden">
+              
+              <!-- 左欄：圓圈頁碼與直排書名 -->
+              <div class="flex flex-col items-center justify-center h-full pl-1 sm:pl-2 border-r border-amber-base/15 pr-3">
+                <div class="w-16 h-16 sm:w-[68px] sm:h-[68px] rounded-full border-2 border-amber-base bg-paper-bg flex flex-col items-center justify-center mb-4 shadow-sm shrink-0">
+                  <span class="text-[9px] text-amber-dim tracking-widest uppercase leading-none mb-0.5">PAGE</span>
+                  <span id="cardPage" class="font-serif font-bold text-forest-dark text-sm sm:text-base tracking-tight">P.169</span>
+                </div>
+
+                <div class="flex items-center justify-center text-forest-light text-[11px] sm:text-xs font-serif vertical-book max-h-[185px]">
+                  <span>《</span>
+                  <span id="cardBook" class="my-1">讓未來的你 超越 現在的自己一</span>
+                  <span>》</span>
+                </div>
+              </div>
+
+              <!-- 右欄：主要行動金句 (直排呈現) -->
+              <div class="flex-1 h-full flex items-center justify-center pr-1 sm:pr-2">
+                <p id="cardQuote" class="font-serif font-bold text-forest-dark text-lg sm:text-[21px] vertical-quote max-h-[265px]">
+                  態度決定收入深度、職務高度及生活廣度。
+                </p>
+              </div>
+
+            </div>
+
+            <!-- 底部提示 -->
+            <div class="text-center pt-2 border-t border-amber-base/20">
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-dim tracking-widest">
+                <span>點擊卡片或下方按鈕查看行動指南</span>
+              </span>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- 底部操作按鈕區 -->
+  <footer class="w-full max-w-lg mx-auto px-5 pt-2 z-10">
+    <div id="preFlipControls" class="flex flex-col gap-2.5">
+      <button onclick="flipCardToBack()"
+        class="w-full py-3.5 px-6 rounded-2xl bg-forest-base hover:bg-forest-light text-amber-pale font-bold text-base tracking-widest shadow-lg shadow-forest-dark/20 active:scale-[0.98] transition transform">
+        翻開這張行動卡
+      </button>
+    </div>
+
+    <div id="postFlipControls" class="hidden flex-col gap-2.5">
+      <button onclick="openGuideDrawer()"
+        class="w-full py-3.5 px-6 rounded-2xl bg-forest-base hover:bg-forest-light text-amber-pale font-bold text-base tracking-wider shadow-lg shadow-forest-dark/20 active:scale-[0.98] transition transform flex items-center justify-center gap-2">
+        <svg class="w-5 h-5 text-amber-light" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span>查看行動指南（小章節）</span>
+      </button>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="drawNewCard()"
+          class="py-3 px-4 rounded-xl border border-forest-base/25 bg-white hover:bg-paper-warm text-forest-dark font-medium text-sm tracking-wider active:scale-[0.98] transition flex items-center justify-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4 text-amber-dim" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>再抽一張</span>
+        </button>
+
+        <button onclick="shareCurrentCard()"
+          class="py-3 px-4 rounded-xl border border-forest-base/25 bg-white hover:bg-paper-warm text-forest-dark font-medium text-sm tracking-wider active:scale-[0.98] transition flex items-center justify-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4 text-amber-dim" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+          <span>複製分享金句</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- PWA 加到主畫面提示列 -->
+    <div class="mt-4 text-center">
+      <button onclick="openPwaHelpModal()" class="text-[11px] text-forest-light/75 hover:text-forest-dark underline underline-offset-4 transition">
+        如何把此卡片加到手機桌面當 App 使用？
+      </button>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 彈窗 1：行動指南小章節抽屜 (已補回並優化滑動體驗)                       -->
+  <!-- ===================================================================== -->
+  <div id="guideDrawer" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center">
+    <div class="absolute inset-0 bg-forest-dark/65 backdrop-blur-sm transition-opacity" onclick="closeGuideDrawer()"></div>
+    <div class="relative w-full max-w-lg max-h-[88dvh] bg-paper-card border-t-2 sm:border-2 border-amber-base/50 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-draw">
+      
+      <!-- 抽屜頂部標題列 -->
+      <div class="px-6 pt-5 pb-4 bg-paper-warm/70 border-b border-amber-base/20 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span id="drawerPageBadge" class="px-2.5 py-0.5 rounded-full bg-forest-base text-amber-pale font-serif text-xs font-bold tracking-wider">P.169</span>
+          <span id="drawerBook" class="text-xs text-forest-light font-serif truncate max-w-[200px] sm:max-w-[260px]">讓未來的你 超越 現在的自己一</span>
+        </div>
+        <button onclick="closeGuideDrawer()" aria-label="關閉行動指南" class="w-8 h-8 rounded-full bg-white/80 hover:bg-white text-forest-dark flex items-center justify-center shadow-sm transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- 抽屜可捲動內文區 -->
+      <div class="p-6 overflow-y-auto space-y-6">
+        
+        <!-- 小章節標題與金句回顧 -->
+        <div class="space-y-2.5">
+          <p class="text-[11px] font-bold tracking-[0.2em] text-amber-dim uppercase">ACTION CHAPTER｜行動小章節</p>
+          <h3 id="drawerChapterTitle" class="font-serif text-xl font-bold text-forest-dark leading-snug">
+            你對待小事的態度，決定了人生的格局
+          </h3>
+          <div class="p-3.5 rounded-xl bg-forest-base text-amber-pale/95 font-serif text-sm leading-relaxed border-l-4 border-amber-base">
+            「<span id="drawerQuote"></span>」
+          </div>
+        </div>
+
+        <!-- 核心心法解析 -->
+        <div class="space-y-2">
+          <h4 class="font-bold text-sm text-forest-dark flex items-center gap-1.5">
+            <span class="text-amber-base">✦</span> 核心心法解析
+          </h4>
+          <p id="drawerInsight" class="text-sm text-forest-base leading-relaxed">
+          </p>
+        </div>
+
+        <!-- 今日可執行的 3 個微行動 -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-sm text-forest-dark flex items-center gap-1.5">
+              <span class="text-amber-base">✦</span> 推薦做法（點擊可勾選完成）
+            </h4>
+            <span id="actionProgressText" class="text-[11px] text-amber-dim font-medium">0 / 3 已完成</span>
+          </div>
+          <div id="drawerActionsList" class="space-y-2.5">
+            <!-- JS 動態生成微行動項目 -->
+          </div>
+        </div>
+
+        <!-- 自我反思提問 -->
+        <div class="p-4 rounded-2xl bg-amber-pale/35 border border-amber-base/30 space-y-1.5">
+          <p class="text-xs font-bold text-amber-dim tracking-wider flex items-center gap-1.5">
+            <span>💭</span> 靜心反思提問
+          </p>
+          <p id="drawerReflection" class="font-serif text-sm text-forest-dark leading-relaxed font-medium">
+          </p>
+        </div>
+
+        <!-- 實體書對照提示 -->
+        <p class="text-[11px] text-center text-forest-light/70 pt-1">
+          手邊若有實體書，可翻閱至 <span id="drawerPageText" class="font-bold text-forest-dark"></span> 深入閱讀完整章節。
+        </p>
+      </div>
+
+      <!-- 抽屜底部操作列 -->
+      <div class="px-6 py-4 bg-paper-bg border-t border-amber-base/20 flex gap-3 shrink-0">
+        <button onclick="shareCurrentCard()" class="flex-1 py-2.5 px-4 rounded-xl border border-forest-base/25 bg-white hover:bg-paper-warm text-forest-dark font-bold text-sm transition">
+          複製分享內容
+        </button>
+        <button onclick="closeGuideDrawer()" class="flex-1 py-2.5 px-4 rounded-xl bg-forest-base hover:bg-forest-light text-amber-pale font-bold text-sm transition">
+          開始行動
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 彈窗 2：PWA 手機安裝教學                                               -->
+  <!-- ===================================================================== -->
+  <div id="pwaHelpModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-forest-dark/65 backdrop-blur-sm" onclick="closePwaHelpModal()"></div>
+    <div class="relative w-full max-w-md bg-paper-card border border-amber-base/50 rounded-2xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-amber-base/20 pb-3">
+        <h3 class="font-serif text-lg font-bold text-forest-dark">加到手機主畫面 (PWA)</h3>
+        <button onclick="closePwaHelpModal()" class="text-forest-light hover:text-forest-dark">✕</button>
+      </div>
+      <div class="space-y-3 text-sm text-forest-base leading-relaxed">
+        <p><strong class="text-forest-dark">iPhone (Safari)：</strong><br/>點擊瀏覽器底部的「分享」圖示（方框向上箭頭）→ 往下滑選擇<strong>「加入主畫面」</strong>即可像原生 App 一樣全螢幕開啟。</p>
+        <p><strong class="text-forest-dark">Android (Chrome)：</strong><br/>點擊右上角「⋮」選單 → 選擇<strong>「加到主畫面」</strong>或<strong>「安裝應用程式」</strong>。</p>
+      </div>
+      <button onclick="closePwaHelpModal()" class="w-full py-2.5 rounded-xl bg-forest-base text-amber-pale font-bold text-sm">
+        我知道了
+      </button>
+    </div>
+  </div>
+
+  <!-- 輕量級訊息提示框 -->
+  <div id="toastMsg" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-forest-dark text-amber-pale font-bold text-xs shadow-xl opacity-0 pointer-events-none transition-opacity duration-300">
+    提示訊息
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 完整內建 52 張《積極思考行動卡》資料庫
+    // =========================================================================
+    const DEFAULT_CARDS = [
+      {
+        "id": "card-169",
+        "page": "P.169",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "態度決定收入深度、\n職務高度及生活廣度。",
+        "chapterTitle": "你對待小事的態度，決定了人生的格局",
+        "insight": "能力決定你能不能把事情做完，但「態度」決定別人願不願意把更重要的機會交給你。在職場與生活中，面對枯燥或棘手的任務時，選擇敷衍應付還是主動多走一步，短期內看似沒有差別，但拉長時間軸來看，這份微小的差距會直接拉開你的職涯高度與生活視野。",
+        "actions": [
+          "挑出今天最不想面對的一件待辦事項，不拖延，現在就花 15 分鐘開個頭。",
+          "在日常工作或溝通中，試著比原本的標準「多做 5%」（例如多附一個貼心提醒或替代方案）。",
+          "遇到突發狀況時，先停下來把「這件事真麻煩」的念頭，換成「這件事能讓我學到什麼」。"
+        ],
+        "reflection": "如果今天有一個人全程看著我處理事情的態度，我會放心把關鍵任務交給自己嗎？"
+      },
+      {
+        "id": "card-077",
+        "page": "P.77",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "開發自己所擁有的成功特質，\n並持續激勵使用它。",
+        "chapterTitle": "別只盯著短板，把你的天賦練成王牌",
+        "insight": "許多人習慣花大量力氣修補自己的弱點，卻忽略了每個人身上原本就自帶獨特的優勢與成功特質。真正能拉開差距的做法，是先覺察自己做起來比別人順手、更有熱情的長處，接著透過刻意練習與自我激勵，讓這項特質在關鍵時刻發揮最大價值。",
+        "actions": [
+          "花 5 分鐘寫下過去曾被別人稱讚過、或自己做起來特別有成就感的 3 項特質。",
+          "在今天的工作或生活中，刻意找一個小任務，主動運用其中一項優勢去解決問題。",
+          "每晚睡前給自己一句具體的肯定，記錄今天你如何成功發揮了這項特質。"
+        ],
+        "reflection": "我有哪一項與生俱來的優勢，最近因為忙碌而被我擱置太久了？"
+      },
+      {
+        "id": "card-238",
+        "page": "P.238",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "為達成目標\n必須要讓目標視覺化。",
+        "chapterTitle": "大腦只會追逐它「看得見」的畫面",
+        "insight": "停留在腦海裡的願望很容易隨著日常瑣事而模糊淡忘；當你把目標轉化為具體的圖片、數字或進度條，大腦的網狀激活系統（RAS）就會自動幫你過濾雜訊，在生活中主動捕捉與目標相關的資源與機會。",
+        "actions": [
+          "把你目前最想達成的一個目標，寫在一張便利貼或設成手機鎖定畫面，放在每天必看的地方。",
+          "為這個目標找一張具象的代表照片，或畫出一個簡單的三階段里程碑進度條。",
+          "閉上眼睛花 1 分鐘，在腦海中具體描繪目標達成那一刻的場景、聲音與感受。"
+        ],
+        "reflection": "如果有人走進我的房間或打開我的手機，他能一眼看出我現在最想達成什麼目標嗎？"
+      },
+      {
+        "id": "card-212",
+        "page": "P.212",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "如果想達成目標，\n就必須改變\n自己的用字遣詞。",
+        "chapterTitle": "語言是潛意識的指令，換個說法就換了能量",
+        "insight": "我們每天對自己說的話，都在無形中塑造大腦對現實的認知。常說「我試試看」、「好難喔」、「沒辦法」，等同於先幫自己設定了退路；當你把被動、猶豫的詞彙替換成主動、肯定的行動語言，大腦就會從尋找藉口切換成尋找解法。",
+        "actions": [
+          "今天刻意留意自己的口頭禪，只要說出「但是」、「好難」，立刻改口重說一次正面版本。",
+          "把待辦清單上的「我必須完成……」改成「我選擇完成……」，感受心理主導權的變化。",
+          "遇到棘手問題時，把「為什麼會這樣？」換成「我現在可以怎麼做？」來提問。"
+        ],
+        "reflection": "我最近最常掛在嘴邊的一句負面或推託口頭禪是什麼？該怎麼改寫它？"
+      },
+      {
+        "id": "card-059",
+        "page": "P.59",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "人類最大的悲哀，\n就是不知道自己所擁有的特質。",
+        "chapterTitle": "你身上其實帶著寶藏，只是還沒拆封",
+        "insight": "我們往往太容易羨慕別人的光鮮亮麗，卻對自己擁有的韌性、細心、同理心或執行力視而不見。因為對自己來說太理所當然，反而誤以為自己一無所有。認識並接納自己的獨特價值，是一切自信與突破的起點。",
+        "actions": [
+          "傳訊息問 1 位信任的朋友或家人：「在你看來，我身上最值得信賴的特質是什麼？」",
+          "回想一次你成功度過低潮或難關的經歷，寫下當時是靠自己的哪種特質撐過來的。",
+          "停止拿自己的「幕後花絮」去比較別人的「精彩剪輯」，把注意力拉回自身成長。"
+        ],
+        "reflection": "有哪些別人眼裡很棒的優點，我卻一直覺得「那沒什麼」而低估了它？"
+      },
+      {
+        "id": "card-172",
+        "page": "P.172",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "如果能夠妥善設定目標，\n你已經成功一半了。",
+        "chapterTitle": "方向對了，每一步才算數",
+        "insight": "很多人不是不夠努力，而是把力氣花在模糊不清、甚至互相衝突的目標上，導致忙了一整天卻沒有推進感。一個妥善設定的目標，必須具備明確的終點、可衡量的標準與合理的時間期限，當路徑清晰，行動自然會水到渠成。",
+        "actions": [
+          "檢視你本週最核心的一個目標，用「在幾月幾日前，完成具體可驗收的成果」重新寫一遍。",
+          "把這個大目標拆解成 3 個小步驟，並只把「第一步」排進今天的行程表裡。",
+          "大膽刪掉或延後 1 件與目前核心目標無關的雜事，集中火力。"
+        ],
+        "reflection": "我現在正在忙碌的事情，是真的在推進目標，還是在用「忙碌」掩蓋「沒有方向」？"
+      },
+      {
+        "id": "card-187",
+        "page": "P.187",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "當我們覺得身體疲憊時，\n有 98% 是心靈枯竭。",
+        "chapterTitle": "真正的累，往往不是體力透支，而是心失去了熱情",
+        "insight": "許多時候我們下班後癱在沙發上動彈不得，並不是因為做了多少體力活，而是長時間處於焦慮、壓抑、缺乏成就感或被迫應付的狀態，耗光了心理能量。這時候單純睡覺未必能恢復，你需要的是為心靈重新注入滋養與意義感。",
+        "actions": [
+          "現在放下手邊的螢幕 10 分鐘，起身喝杯水、伸展身體，或到窗邊看看遠方與天空。",
+          "盤點最近讓你感到「心累」的來源（是某段關係、過度資訊還是完美主義？），試著先隔離其中一項。",
+          "今天安排 20 分鐘做一件「純粹讓自己開心、不求回報」的小事（如聽音樂、散步、泡茶）。"
+        ],
+        "reflection": "我現在感到的疲憊，是需要「身體休息」，還是需要「心靈充電」？"
+      },
+      {
+        "id": "card-148",
+        "page": "P.148",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "將目標訂在鋼板上，\n方法寫在沙灘上。",
+        "chapterTitle": "對終點保持執著，對路徑保持彈性",
+        "insight": "執行計畫時最常見的卡關，是把「方法」當成了「目標」——一旦原定計畫受阻，就覺得全盤皆輸而放棄。真正的行動者會把最終願景刻在鋼板上絕不動搖，但面對做法時像寫在沙灘上一樣，隨時準備好根據環境變化擦掉重寫、靈活繞道。",
+        "actions": [
+          "針對你目前卡住的一件事，重新確認「我真正想達到的最終結果是什麼」，把目標與手段分開。",
+          "強迫自己想出 2 個「完全不同於原本做法」的替代方案，哪怕一開始聽起來有點瘋狂。",
+          "告訴自己：計畫趕不上變化是常態，今天只求先測試一個小改動，看看會發生什麼。"
+        ],
+        "reflection": "我現在的挫折，是因為「目標太難」，還是因為我死守著「某一種單一做法」不肯變通？"
+      },
+      {
+        "id": "card-194",
+        "page": "P.194",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "等待外界改變而\n不肯痛下決心的人，\n將一事無成。",
+        "chapterTitle": "別把人生的方向盤，交到「等時機成熟」手裡",
+        "insight": "「等我有錢了、等工作不忙了、等對方先改變……」這種等待往往沒有盡頭。外界環境永遠不會自動幫你鋪好完美的紅地毯，所有的轉機，都是從你不再觀望、願意承擔風險並做出第一個決定開始啟動的。",
+        "actions": [
+          "寫下一件你一直說「等以後再說」的事，找出一個今天不用等任何人配合就能做的小動作。",
+          "設定一個 24 小時內的「決策截止線」，針對一件猶豫不決的小事做出明確選擇並執行。",
+          "把注意力從「抱怨環境或他人」收回來，問自己：「在現有條件下，我能主導的部分是什麼？」"
+        ],
+        "reflection": "我現在正在等待哪個「奇蹟或時機」發生？如果它永遠不會自己來，我今天該怎麼辦？"
+      },
+      {
+        "id": "card-161",
+        "page": "P.161",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "正面思考與積極信念\n是樂觀的希望。",
+        "chapterTitle": "樂觀不是盲目無視困難，而是相信自己有能力面對",
+        "insight": "正面思考並不是假裝問題不存在，而是在看清現實的挑戰後，依然選擇相信事情有轉圜的餘地、相信自己能從中找到出路。這份積極信念就像黑暗中的微光，能穩住你的情緒，讓你把能量集中在解決問題，而不是被恐懼吞沒。",
+        "actions": [
+          "面對今天最讓你擔心的一件事，寫下「最壞情況發生時，我有哪些應對方式」，把未知恐懼具象化。",
+          "在困境中刻意找出 1 個隱藏的好處或學習機會（例如：提早發現問題、練就新技能）。",
+          "今天主動對身邊的一個人說一句真誠的鼓勵或讚美，感受正向能量在人際間的流動。"
+        ],
+        "reflection": "面對眼前的挑戰，我是選擇把能量花在「擔心失敗」，還是花在「相信並尋找可能」？"
+      },
+      {
+        "id": "card-050",
+        "page": "P.50",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "花時間在你所愛的人身上。",
+        "chapterTitle": "別把最好的耐心留給陌生人，卻把忙碌留給最愛的人",
+        "insight": "我們常以為拼命工作是為了給家人或伴侶更好的生活，卻在日復一日的忙碌中，把陪伴當成可以無限期延後的代辦事項。感情的溫度往往不是靠偶爾的大禮維繫，而是建立在日常穩定、專注且不滑手機的相處時光裡。",
+        "actions": [
+          "今天主動傳一則溫暖的訊息或打通 5 分鐘電話，給一位你很久沒好好聊聊的家人或摯友。",
+          "今晚安排一段至少 30 分鐘的「無螢幕陪伴時間」，專心聽對方說話或一起散步、喝杯茶。",
+          "打開行事曆，本週刻意為你重視的人預留一個專屬的吃飯或聚會時段，像重要會議一樣不隨意取消。"
+        ],
+        "reflection": "如果回頭看這一個月，我把多少真正專注的時間，留給了生命中最重要的人？"
+      },
+      {
+        "id": "card-104",
+        "page": "P.104",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "閱讀現在成功典範，\n因為他們做得到\n你也能做到。",
+        "chapterTitle": "站在巨人的肩膀上，拆解可複製的成功路徑",
+        "insight": "很多時候我們覺得目標遙不可及，只是因為身邊缺乏參考座標。閱讀或觀察各領域成功者的故事，不只是為了喝心靈雞湯，而是要看清他們在面對低谷與抉擇時的思考邏輯——既然同樣是人，他們走通的路，經過拆解與調整後你同樣能走出來。",
+        "actions": [
+          "挑出一位你在專業或生活上欣賞的標竿人物，花 15 分鐘閱讀他的訪談、傳記或關鍵文章。",
+          "從這位典範的經歷中，歸納出 1 個他長期堅持的習慣或決策原則，寫進你的筆記裡。",
+          "把這項原則套用到你目前正在處理的一件事上，今天立刻做一次小規模的模仿與實驗。"
+        ],
+        "reflection": "我欣賞的對象在遇到我現在這個難題時，他會採取什麼樣的行動？"
+      },
+      {
+        "id": "card-248",
+        "page": "P.248",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "當面向太陽時，\n不會看到背後的陰影。",
+        "chapterTitle": "你的注意力在哪裡，你的人生風景就在哪裡",
+        "insight": "每個人身後都有過去的遺憾、目前的限制與外在的雜音，就像陽光下的影子一樣無法完全消滅。如果你總是回頭盯著陰影看，就會覺得世界一片漆黑；但只要你轉身面向希望、機會與可改變的未來，那些陰影自然會退到你的視線之外。",
+        "actions": [
+          "覺察今天腦海中反覆盤旋的擔憂，在紙上劃一條線，把「無法改變的過去」與「現在能做的事」分開。",
+          "把注意力從抱怨現況移開，寫下 3 件你目前擁有且值得感恩的資源或小確幸。",
+          "針對眼前的難題，不再問「怎麼辦」，改為列出「接下來 24 小時內我能掌控的 1 個正面行動」。"
+        ],
+        "reflection": "我現在煩惱的事情，是「眼前的現實」，還是我一直轉頭盯著看的「背後的陰影」？"
+      },
+      {
+        "id": "card-095",
+        "page": "P.95",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "過去所做的行為\n決定今天的成就。",
+        "chapterTitle": "今天的樣子是昨天的複利，明天的樣子從現在開始寫",
+        "insight": "人生沒有憑空出現的奇蹟或意外，你今天的健康狀況、財務水位與專業能力，幾乎都是過去幾年每天微習慣累積的總和。與其為現況懊悔，不如把這句話當成提醒：你今天每一個自律的選擇，都在為幾個月後的自己鋪路。",
+        "actions": [
+          "盤點自己目前最滿意的一項成果，回推並感謝過去的自己做對了哪個持續性的小習慣。",
+          "找出一個你想在半年後看到的改變，設計一個每天只需花 10 分鐘就能執行的微習慣。",
+          "在今天結束前，為未來的自己完成一件小事（例如整理桌面、閱讀 5 頁書或提前規劃明日重點）。"
+        ],
+        "reflection": "如果把時間快轉一年，我今天重複做的日常行為，會把我帶到一個我喜歡的地方嗎？"
+      },
+      {
+        "id": "card-131",
+        "page": "P.131",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "不喜歡自己目前的狀態，\n可以改變它。",
+        "chapterTitle": "你不是被釘在原地的樹，隨時擁有重新選擇的權利",
+        "insight": "人最怕的不是處境困難，而是陷入「習得性無助」，誤以為現狀是宿命而放棄掙扎。只要你還保有呼吸與思考的能力，你永遠可以從調整作息、換個環境、學習新技能或說「不」開始，親手改寫自己不滿意的現狀。",
+        "actions": [
+          "具體寫下你目前最不喜歡的一個生活或工作狀態，越具體越好，不要只寫「心情不好」。",
+          "針對這個狀態，腦力激盪出 3 個你能主導的調整方式，並選出門檻最低的一個。",
+          "今天立刻執行一個「打破慣性」的小動作（例如換一條通勤路線、整理一個抽屜或拒絕一個無效社交）。"
+        ],
+        "reflection": "對於目前不滿意的處境，我是真的「無能為力」，還是因為害怕改變的不適感而選擇忍耐？"
+      },
+      {
+        "id": "card-153",
+        "page": "P.153",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "激勵不是膚淺的誘因。",
+        "chapterTitle": "真正的驅動力，來自內在價值感的喚醒",
+        "insight": "靠獎金、口號或外在掌聲堆出來的熱情，往往像煙火一樣短暫，一旦誘因消失動力就會歸零。真正持久的激勵，是幫助自己或團隊看見這件事背後的深層意義、成長空間與使命感，讓行動成為發自內心的渴望。",
+        "actions": [
+          "針對你最近提不起勁的任務，重新問自己 3 次「為什麼做這件事對我很重要？」，找到深層動機。",
+          "當你要鼓勵夥伴或家人時，少用物質條件交換，改為具體肯定他的努力過程與獨特貢獻。",
+          "為自己設定一個「成長型里程碑」，關注你在過程中學會了什麼，而不只是外在的獎賞。"
+        ],
+        "reflection": "目前支撐我每天前進的動力，是外在的「胡蘿蔔與棒子」，還是內心真正的認同？"
+      },
+      {
+        "id": "card-067",
+        "page": "P.67",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "態度是一種可以經由\n教育訓練培養而成的技能。",
+        "chapterTitle": "好態度不是天生脾氣好，而是可以刻意練習的專業能力",
+        "insight": "很多人把「態度」當成抽象的性格標籤，覺得改不了。其實，積極、冷靜、負責任的態度就跟寫程式、簡報或游泳一樣，是一套可以透過覺察、拆解與反覆訓練而內化的肌肉記憶。只要願意練習，任何人都能學會掌控自己的反應。",
+        "actions": [
+          "選出一個你想強化的職場或生活態度（例如：耐心傾聽、主動回報、遇事不先責怪）。",
+          "在今天與人互動時，刻意在回應前先深呼吸 2 秒，練習用「建設性」而非「情緒性」的方式接話。",
+          "睡前花 3 分鐘複盤今天的表現：哪個瞬間我展現了理想的態度？哪個瞬間可以再調整？"
+        ],
+        "reflection": "如果把「積極態度」當成一項需要考證照的技能，我今天給自己的練習打幾分？"
+      },
+      {
+        "id": "card-037",
+        "page": "P.37",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "看人的角度，\n決定了待人的方式，\n也決定了對方的表現。",
+        "chapterTitle": "你用什麼眼光看人，對方就會活成什麼樣子",
+        "insight": "心理學上有著名的「比馬龍效應」：當你認定某個人不可靠、能力差時，你的語氣與防備心會無形中壓抑他的發揮；反之，當你用信任與欣賞的角度看待對方、看見他的潛力時，對方往往會為了不辜負這份期待而展現出超水準的表現。",
+        "actions": [
+          "針對一位最近讓你覺得有點頭痛的同事或家人，強迫自己找出他身上的 2 個優點或苦衷。",
+          "今天在交辦任務或溝通時，先表達你對他某項能力的信任，再提出你的具體期望。",
+          "在對話中練習「先肯定、再建議」，觀察對方的防衛心與合作意願有什麼不同。"
+        ],
+        "reflection": "我對身邊某個人的不滿，有多少其實源自於我先入為主貼在他身上的標籤？"
+      },
+      {
+        "id": "card-009",
+        "page": "P.9",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "嚴以律己，\n未來必定成功，\n並且得到更多回報。",
+        "chapterTitle": "自律不是限制自由，而是通往真正自由的唯一門票",
+        "insight": "在沒有人監督的時候依然能守住底線、兌現對自己的承諾，是所有高成就者的共同底色。嚴以律己並不是苛待自己，而是拒絕被一時的懶惰與情緒綁架；當你對自己夠有要求，時間自然會把信任、機會與豐厚的回報帶到你面前。",
+        "actions": [
+          "今天為自己訂下一條「不可妥協的小規矩」（例如：準時睡覺、完成運動、或工作時段不滑社群）。",
+          "檢查自己最近對自己或他人許下的承諾，挑出一件還沒兌現的，今天優先把它做完。",
+          "面對誘惑或偷懶的念頭時，練習延遲滿足 10 分鐘，先把手邊該做的事收尾。"
+        ],
+        "reflection": "如果沒有外在的考核與監督，我今天對自己的要求標準還是一樣高嗎？"
+      },
+      {
+        "id": "card-199",
+        "page": "P.199",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "想法正確時，不管做什麼，\n表現都會急速好轉。",
+        "chapterTitle": "底層認知對了，所有的努力才會產生乘數效應",
+        "insight": "當我們陷入瓶頸時，往往拼命在戰術與細節上打轉，卻忘了檢查最源頭的「思考框架」是否正確。一旦你把「只顧自己」轉念成「創造雙贏」，或把「害怕出錯」轉念成「快速試錯學習」，原本卡住的局面往往會在短時間內出現戲劇性的好轉。",
+        "actions": [
+          "針對你目前最卡關的一件事，寫下你現在心裡最核心的預設想法（例如：「這件事一定很困難」）。",
+          "試著把這個預設完全反轉，寫下一個更開闊、更建設性的新視角，看看會浮現哪些新做法。",
+          "今天在做任何決定前，先問自己：「怎麼做能讓整體局勢變得更好，而不只是解決眼前應付？」"
+        ],
+        "reflection": "目前阻礙我表現突破的最大瓶頸，是外在資源不足，還是我腦中某個該升級的舊觀念？"
+      },
+      {
+        "id": "card-074",
+        "page": "P.74",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "對工作產生高度的熱愛時，\n生命將會更甜美豐足。",
+        "chapterTitle": "把日常工作變成熱愛的舞台，而非消耗生命的苦差事",
+        "insight": "人一生有將近三分之一的時間都在工作，如果每天只是帶著「熬過今天」的心情打卡，生命很容易在無感中流逝。熱愛不一定非得等到換了夢幻職業才開始，當你願意在現有的任務裡鑽研細節、創造價值，工作就會從單純換取薪水的工具，轉化為滋養自信與成就感的來源。",
+        "actions": [
+          "從今天手邊的例行公事中，挑出 1 項你最有把握的環節，試著把它做到比平常更精緻。",
+          "回想過去一週工作中最讓你感到有成就感的時刻，寫下當時你在做什麼，想辦法在明天複製那種狀態。",
+          "把今天要處理的某項「例行任務」，重新定義成「幫某個人解決一個痛點」的機會。"
+        ],
+        "reflection": "如果把薪水暫時放在一邊，我現在的工作內容中，哪一部分最能讓我感受到創造的樂趣？"
+      },
+      {
+        "id": "card-230",
+        "page": "P.230",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "為達成目標必須獲得\n別人的贊同及參與。",
+        "chapterTitle": "一個人走得快，但一群人同心才能把大目標走到底",
+        "insight": "真正有份量的目標，往往無法靠單打獨鬥完成。許多計畫卡關，並不是執行力不夠，而是你只顧著自己往前衝，卻忘了先讓身邊的夥伴、家人或利害關係人理解「為什麼這件事對大家都有好處」。當別人從旁觀者變成參與者，阻力就會轉化為助力。",
+        "actions": [
+          "列出你目前核心目標最需要獲得支持的 1～2 位關鍵人物（如主管、夥伴或家人）。",
+          "用「對方的角度」重新整理你的計畫，說明這件事完成後能為他帶來什麼具體好處或減輕什麼負擔。",
+          "今天主動找其中一位溝通，誠懇邀請他提供意見或參與其中一個小環節，而不是單方面下指令。"
+        ],
+        "reflection": "我現在推進的目標，有哪些人其實是關鍵盟友，但我還沒花時間爭取他們的認同？"
+      },
+      {
+        "id": "card-010",
+        "page": "P.10",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "懂得照顧身體，活力會增加，\n態度也會改變。",
+        "chapterTitle": "身體是心智的載體，能量滿格才能撐起積極態度",
+        "insight": "很多時候我們以為自己變得消極、易怒或缺乏動力，其實只是身體長期處於缺水、欠睡、缺乏活動的「低電量模式」。生理狀態會直接牽動大腦的情緒反應；當你開始好好吃飯、規律活動、補足睡眠，身體的活力一上來，看待問題的眼光自然會跟著明亮起來。",
+        "actions": [
+          "現在立刻喝一杯溫水，並起身離開座位伸展肩頸與背部 3 分鐘。",
+          "檢視今天的三餐與飲水，為自己補充一份原型食物或無糖飲品，減少高糖與過度加工負擔。",
+          "今晚設定一個「關機提醒」，比平常提早 30 分鐘放下手機準備入睡，讓身體徹底修復。"
+        ],
+        "reflection": "我最近對事情感到煩躁或提不起勁，有多少其實是因為我太久沒有好好照顧自己的身體了？"
+      },
+      {
+        "id": "card-154",
+        "page": "P.154",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "掌握方向可以創造時間，\n自我激勵可以創造動力。",
+        "chapterTitle": "看清要去哪裡，就能省下繞遠路的冤枉時間",
+        "insight": "許多人每天忙得團團轉卻覺得時間不夠用，往往是因為花太多精力在「不重要但看起來很急」的雜事上。一旦你確認了真正的大方向，就能果斷砍掉無效的忙碌，等於替自己憑空創造出大把時間；而當外在掌聲還沒到來時，懂得自我激勵就是讓你持續踩油門的燃料。",
+        "actions": [
+          "檢視今天的待辦清單，劃掉或延後 1 件「做了也沒什麼長期價值」的雜事，把時間留給核心目標。",
+          "在開始今天最關鍵的工作前，花 1 分鐘寫下完成它之後會帶來的正面改變，替自己點火。",
+          "每完成一個階段性小任務，就給自己一個小小的正面回饋，強化「我做得到」的動力循環。"
+        ],
+        "reflection": "我今天花最多時間處理的事情，真的指向我最想去的方向嗎？"
+      },
+      {
+        "id": "card-085",
+        "page": "P.85",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "一般人不能成功的原因有三。",
+        "chapterTitle": "破除阻礙突破的三大隱形陷阱：沒目標、沒行動、沒堅持",
+        "insight": "大多數人與理想生活的距離，往往不是差在智商或背景，而是卡在三個最常見的盲點：第一是「方向模糊」，不知道自己真正想要什麼；第二是「光想不做」，被完美主義或恐懼絆住遲遲不肯跨出第一步；第三是「半途而廢」，在黎明前最黑暗的撞牆期選擇放棄。看清這三個原因，你就已經避開了大半的陷阱。",
+        "actions": [
+          "自我檢測這三個盲點（方向模糊、拖延不行動、缺乏堅持），圈出你目前最容易卡關的那一項。",
+          "針對你圈出的那一項，設計一個「防呆對策」（例如：目標模糊就先寫下三個月內想達成的一件事；拖延就只做 5 分鐘）。",
+          "為正在進行的計畫設下一個「最低底線標準」，就算再忙再累，每天也要完成這個最低門檻不斷線。"
+        ],
+        "reflection": "在「不知道要什麼」、「不敢開始」與「無法堅持」這三件事裡，哪一關最常擋住我的腳步？"
+      },
+      {
+        "id": "card-086",
+        "page": "P.86",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "內在形象改變，\n其他一切也都隨之改變了。",
+        "chapterTitle": "你如何定義自己，世界就會如何對待你",
+        "insight": "心理學稱之為「自我意象（Self-Image）」：如果一個人內心深處認定自己「就是個容易失敗、不擅長社交的人」，即使外在機會擺在眼前，他也會下意識搞砸或退縮。反之，當你從內心開始把自己看成「有能力解決問題、值得更好生活的人」，你的站姿、語氣、選擇與行為都會自動向這個新形象靠攏。",
+        "actions": [
+          "寫下一個你想成為的理想身分標籤（例如：「我是一個冷靜且有條理的解決問題者」）。",
+          "今天在面對一個抉擇時，問自己：「如果我已經是那個理想中的自己，現在會怎麼做？」並照著執行。",
+          "有意識地停止在別人面前自我貶低或開自己能力的玩笑，改用肯定、平穩的語氣介紹自己。"
+        ],
+        "reflection": "在無人看見的內心深處，我習慣用什麼樣的形容詞來定義現在的自己？"
+      },
+      {
+        "id": "card-025",
+        "page": "P.25",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "凡是值得做的事情，\n動手做就會得到它。",
+        "chapterTitle": "行動本身就是最好的破局點，別在原地空想",
+        "insight": "我們經常在腦海裡把困難放大十倍，花了好幾天推演各種風險，結果一步也沒踏出去。其實很多事情的難度，只有在你真正捲起袖子動手做的那一刻才會開始下降——只要方向值得投入，哪怕一開始做得粗糙，持續動手就一定會把成果一點一滴拉到你面前。",
+        "actions": [
+          "挑出你腦海裡盤算已久、卻還沒開始的一件事，今天只做一個「5 分鐘就能完成的啟動動作」（如建好資料夾、打出大綱或查第一筆資料）。",
+          "放下「一次就要做到完美」的執念，允許自己先產出一個 60 分的粗糙草稿。",
+          "把今天「已經動手做完」的小進展記錄下來，親眼看見行動帶來的推進感。"
+        ],
+        "reflection": "有哪一件我心裡覺得很值得做的事，到現在還只停留在「想一想」的階段？"
+      },
+      {
+        "id": "card-256",
+        "page": "P.256",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "只有自己\n能夠永久的阻礙自己。",
+        "chapterTitle": "外在的挫折都是暫時的，內心的設限才是真正的圍牆",
+        "insight": "別人或許能拒絕你一次、環境或許會給你製造一時的麻煩，但沒有任何外力能一輩子把你困在原地——除非你自己先交出了主導權，用「我沒辦法」、「太晚了」、「我不夠格」替自己築起高牆。只要你不自我放棄，就沒有人能真正阻擋你前進。",
+        "actions": [
+          "寫下一句你最近用來解釋「為什麼做不到」的理由，誠實檢視這是客觀事實，還是你給自己的限制性信念。",
+          "把「我沒辦法做到 X」這句話，改寫成「我目前還沒找到做到 X 的方法，但我可以試試……」。",
+          "今天刻意跨出舒適圈一小步，做一件平常你會習慣性說「算了」的小挑戰。"
+        ],
+        "reflection": "如果把所有外在藉口都拿掉，我是不是正在親手阻礙自己往前走？"
+      },
+      {
+        "id": "card-139",
+        "page": "P.139",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "過去經歷比不上\n對未來展望重要。",
+        "chapterTitle": "後照鏡是用來參考的，開車時眼睛要盯著前方",
+        "insight": "無論過去曾經有過多輝煌的成績，或是受過多深的挫折，那些都已經是不可更改的歷史資料。真正決定你接下來往哪裡走的，是你對未來的願景與規劃。別讓過去的包袱或光環綁住雙腳，把重心轉向「接下來我想創造什麼」，你的人生才會持續向前。",
+        "actions": [
+          "寫下一件過去讓你耿耿於懷的失誤或遺憾，從中提煉出 1 條經驗教訓，然後在心裡正式為它畫下句點。",
+          "花 5 分鐘寫下未來 3 個月你最期待實現的一個畫面，把注意力從「以前如何」拉到「未來要如何」。",
+          "今天做決定時，不再以「以前都這樣做」為唯一標準，改問「怎樣做對未來的我最有利？」。"
+        ],
+        "reflection": "我是花了更多時間回味或懊悔「過去」，還是在積極設計「未來」？"
+      },
+      {
+        "id": "card-112",
+        "page": "P.112",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "加入微笑、\n讚美及握手俱樂部。",
+        "chapterTitle": "用溫暖的善意打破人際冰牆，成為自帶正能量的人",
+        "insight": "微笑、真誠的讚美與有力溫暖的問候，是人際互動中成本最低、回報卻最驚人的社交潤滑劑。許多人習慣把嚴肅與防備掛在臉上，無意間把貴人與好運擋在門外；當你主動釋放善意與肯定，不僅能讓對方如沐春風，這份正向磁場也會很快回到你身上。",
+        "actions": [
+          "今天遇見家人、同事或店員時，主動露出一個真誠的微笑並點頭致意。",
+          "觀察身邊的一個人，找出他今天一個具體的優點或付出，當面或傳訊息給他一句真心的讚美。",
+          "在與人交談時，放下手邊的事物並保持眼神接觸，用溫暖專注的態度回應對方。"
+        ],
+        "reflection": "我今天主動對幾個人釋出了善意與肯定？我的表情讓人覺得容易親近嗎？"
+      },
+      {
+        "id": "card-193",
+        "page": "P.193",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "幫助別人實現夢想，\n就可以幫助自己夢想成真。",
+        "chapterTitle": "利他是最高明的自我成就，當別人的貴人就是在鋪自己的路",
+        "insight": "許多人在追求目標時習慣緊握資源、怕被別人超越，結果路越走越窄。其實人脈與機會是流動的——當你願意真心替別人搭橋、分享經驗或成人之美，你不僅會累積無可取代的信任資產，也會在協助他人的過程中看清全局，讓自己的夢想順勢水到渠成。",
+        "actions": [
+          "今天留意身邊同事、朋友或家人的需求，主動提供一個實用的資訊、建議或小協助。",
+          "把你最近剛解決的一個難題經驗整理成幾句心得，分享給正處於同樣困擾中的人。",
+          "在合作或溝通時，先問自己「我能怎麼幫對方更快達成目標？」，再談自己的需求。"
+        ],
+        "reflection": "我今天有沒有機會成為某個人生命中的小貴人，幫他往前推進一步？"
+      },
+      {
+        "id": "card-120",
+        "page": "P.120",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "成功的朋友\n會讓你的未來更成功。",
+        "chapterTitle": "近朱者赤不是口號，你的圈子決定了你的眼界與基準線",
+        "insight": "人的情緒、習慣與野心都有高度的傳染性。如果你身邊的人每天都在抱怨環境、互相拖延，你很難獨自保持高昂的鬥志；相反地，多與積極進取、自律且願意分享的朋友相處，他們的思維高度與行動標準會潛移默化地拉高你的天花板。",
+        "actions": [
+          "主動聯繫一位你欣賞的積極型朋友或前輩，約喝杯茶或簡短聊聊彼此近況與學習。",
+          "檢視自己每天滑社群或聊天最常接觸的資訊圈，減少消耗能量的抱怨群組，多關注優質創作者與行動者。",
+          "試著成為別人眼中的「正向朋友」，在聚會時多分享成長收穫與建設性話題。"
+        ],
+        "reflection": "我最常相處的 5 個人，他們的生活態度正在把我往上拉，還是往下拽？"
+      },
+      {
+        "id": "card-202",
+        "page": "P.202",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "必須絕對的相信，\n這才是真正追求的目標。",
+        "chapterTitle": "半信半疑只會換來半途而廢，篤定才能調動全身潛能",
+        "insight": "當你對自己的目標抱持「試試看吧，成不成無所謂」的保留態度時，大腦在遇到第一個挫折時就會立刻啟動退縮機制。只有當你從心底確認「這就是我要走的路」並給予百分之百的信任，你的專注力與創造力才會被徹底喚醒，替你找出突破口。",
+        "actions": [
+          "寫下你目前最想達成的一個目標，誠實問自己對它的相信程度有幾分；若不到 8 分，找出讓你猶豫的疑慮並釐清它。",
+          "把所有「萬一失敗怎麼辦」的內耗念頭暫時收起來，今天只專注在「如果一定會成，我現在該做哪一步」。",
+          "用肯定的語氣把這個目標大聲念出來一次，感受內心從「希望」轉為「確定」的力量。"
+        ],
+        "reflection": "我是真心相信自己能達成這個目標，還是嘴上說想要、心裡卻早準備好退路？"
+      },
+      {
+        "id": "card-051",
+        "page": "P.51",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "不論外在條件多好，\n都比不上個人內在\n豐沛的潛能。",
+        "chapterTitle": "別把安全感寄託在外部資源，你本身就是最強的引擎",
+        "insight": "資金、背景、工具或好時機固然能錦上添花，但外在條件隨時可能隨環境改變而縮水；唯有你內在的學習力、抗壓性、創造力與解決問題的能力，才是誰也拿不走的真正資產。當你把焦點從「我缺什麼條件」轉向「我還能激發什麼潛能」，你就不再受限於環境。",
+        "actions": [
+          "面對目前手邊資源有限的任務，禁止自己說「因為沒有……所以做不到」，改為列出「用現有條件能玩出的 3 種做法」。",
+          "回想一次你在缺乏資源或臨時受限的情況下，靠臨場應變完成任務的經驗，提醒自己你比想像中更有辦法。",
+          "今天花 20 分鐘學習或鑽研一項能強化自身核心能力的新知識或工具。"
+        ],
+        "reflection": "我是不是太習慣等「外在條件齊全」才肯出發，卻低估了自己內在應變與創造的潛能？"
+      },
+      {
+        "id": "card-175",
+        "page": "P.175",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "修正態度來配合\n人生中的各種狀況。",
+        "chapterTitle": "風向無法控制，但你可以隨時調整帆的角度",
+        "insight": "人生充滿了突發狀況：計畫延誤、意見不合、環境變動，這些都是常態。成熟與高效能的人不會把力氣浪費在抗拒現實或怨天尤人，而是像靈活的舵手一樣，根據眼前的處境迅速校準自己的心態——該衝刺時果斷，該沉潛時耐心，讓自己始終處於最佳應對狀態。",
+        "actions": [
+          "針對今天發生的一件不如預期的小插曲，練習在 30 秒內停止抱怨，問自己：「現在最適合用什麼態度面對它？」",
+          "檢視目前手邊的不同任務，區分哪些需要「嚴謹細心」、哪些需要「彈性變通」，刻意切換對應的心態去處理。",
+          "睡前回顧今天遇到的突發狀況，肯定自己情緒穩定、靈活應對的那一刻。"
+        ],
+        "reflection": "面對突如其來的變化，我是僵硬地抗拒現實，還是能迅速調整心態找出最佳應對？"
+      },
+      {
+        "id": "card-138",
+        "page": "P.138",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "沒有懶惰與消極的人。",
+        "chapterTitle": "所謂的懶惰與消極，往往只是「還沒找到值得點燃的火種」",
+        "insight": "這句話提醒我們換個角度看自己與他人：世上很少有人天生喜歡廢掉或消極，大多數看起來「懶散、提不起勁」的狀態，背後其實是因為目標沒有意義感、害怕失敗所以乾脆不動，或是長期缺乏正回饋。一旦找對方向與成就感來源，每個人的能量都會自然湧現。",
+        "actions": [
+          "針對你最近一直拖延、提不起勁的事，不要責怪自己「太懶」，改為問自己：「我在害怕什麼？或這件事缺了什麼樂趣？」",
+          "把這件讓你抗拒的任務拆小到「只需要 3 分鐘就能完成」的迷你版本，降低大腦的啟動阻力。",
+          "如果你身邊有人顯得消極，試著多一點理解與引導，幫他找出一個能獲得小小成就感的切入點。"
+        ],
+        "reflection": "當我貼給自己「最近好懶」的標籤時，背後真正的原因是累了、怕失敗，還是目標不對胃口？"
+      },
+      {
+        "id": "card-268",
+        "page": "P.268",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "企圖心是轉化\n平凡到成功的動力。",
+        "chapterTitle": "不甘於平庸的渴望，會推著你跨出舒適圈的邊界",
+        "insight": "平凡與卓越之間，往往只差那一股「想把事情做到更好、想看看自己極限在哪裡」的企圖心。安於現狀雖然舒服，卻會讓潛能慢慢生鏽；當你允許自己擁有健康而強烈的企圖心，你就會主動尋找方法、承擔責任，把原本普通的日常活出精彩。",
+        "actions": [
+          "挑出一件你平常只求「及格交差」的事，今天刻意把標準拉高一階，試著做到讓人眼睛一亮。",
+          "在筆記本寫下一個「稍微超出目前能力、但踮起腳尖摸得到」的挑戰目標，替自己設定一個突破點。",
+          "把「我應該沒辦法吧」的自我設限，換成「如果我想拿下這個成果，現在需要補齊哪塊拼圖？」。"
+        ],
+        "reflection": "最近這段時間，我是處於「安於現狀的舒適模式」，還是保有一股「想再突破一點」的企圖心？"
+      },
+      {
+        "id": "card-205",
+        "page": "P.205",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "打算改變人生，\n首先必須調整起床方式。",
+        "chapterTitle": "早晨的第一個小時，決定了你整天的節奏與掌控感",
+        "insight": "如果你每天都是被鬧鐘驚醒、匆忙滑手機看新聞、踩著死線衝出門，那你一整天都會處於「被動追趕」的焦慮狀態。改變人生不需要從驚天動地的革命開始，只要把早晨的起床儀式稍微提前 15～30 分鐘，留給自己一段安靜清醒的專屬時光，你就能重新拿回生活的主導權。",
+        "actions": [
+          "今晚睡前把手機放到伸手拿不到的地方充電，避免明天一睜眼就被社群訊息與雜訊綁架。",
+          "明天試著比平常提早 15 分鐘起床，先喝一杯溫水、拉拉筋，安靜規劃今天最重要的 1 件事。",
+          "替自己設計一個喜歡的晨間小儀式（如泡杯無糖茶、寫三行晨間筆記或看幾頁書），讓起床變成一種期待。"
+        ],
+        "reflection": "我每天早上醒來的前 15 分鐘，是把注意力交給手機雜訊，還是留給清醒的自己？"
+      },
+      {
+        "id": "card-096",
+        "page": "P.96",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "除非你願意，否則沒有人\n可以讓你感到自卑。",
+        "chapterTitle": "別把評價自我價值的遙控器，交到別人手裡",
+        "insight": "外界的批評、比較或冷眼，頂多只是一陣吹過耳邊的風；真正會傷到你的，是你自己點頭認同了那些聲音，並在心裡對自己補上一刀。每個人都有獨特的成長時區與價值，只要你不輕易否定自己，就沒有任何評價能動搖你的底氣。",
+        "actions": [
+          "當今天出現「我不如別人」的念頭時，立刻喊停，寫下 3 件你獨有、且過去努力累積下來的優勢。",
+          "練習區分「對事的建議」與「對人的否定」：有用的建議收下改進，純粹的情緒評論直接過濾掉。",
+          "停止在心裡對自己說苛刻的話，試著用鼓勵摯友的語氣來安慰與肯定自己。"
+        ],
+        "reflection": "最近讓我感到自我懷疑的那句話，是客觀的事實，還是我太在意別人的眼光？"
+      },
+      {
+        "id": "card-020",
+        "page": "P.20",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "滿足腦袋，\n指引正確人生方向，\n解決生活問題。",
+        "chapterTitle": "持續輸入優質知識，用思考力為生活難題找出口",
+        "insight": "生活與職場中的許多焦慮，往往源於「認知不足」——因為不知道還有別的解法，才會在原地打轉。當你養成持續閱讀、學習與深度思考的習慣，就像替大腦不斷升級作業系統，不僅能看清人生的大方向，面對日常難題時也能游刃有餘地拆解出對策。",
+        "actions": [
+          "今天撥出 15 分鐘閱讀一本好書或一篇深度長文，取代碎片化的短影音滑動，給大腦真正的養分。",
+          "針對你目前生活中的一個小煩惱，在紙上寫下 3 個可能的解決方案，訓練大腦主動解題的習慣。",
+          "把今天學到的一個新觀念或小知識，用自己的話寫成 3 句筆記存下來，內化成自己的智慧。"
+        ],
+        "reflection": "我今天餵給大腦的，是讓人焦慮的碎片雜訊，還是能幫我解決問題、看清方向的優質養分？"
+      },
+      {
+        "id": "card-036",
+        "page": "P.36",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "許多答案都是在\n靜思的時候想出來的。",
+        "chapterTitle": "關掉外界的雜訊，讓大腦在安靜中自動替你連線解答",
+        "insight": "當我們一直處於趕進度、回訊息與高壓焦慮的狀態時，大腦只能啟動表層的應急反應；真正的靈感、策略與破局點，往往是在散步、泡茶、獨處發呆等「靜思時刻」才浮現出來。留白不是浪費時間，而是讓思緒沉澱、重新排列組合的必要空間。",
+        "actions": [
+          "今天刻意安排 15 分鐘「完全不帶手機與螢幕」的獨處時間（例如散步、泡杯茶或靜坐）。",
+          "把目前最困擾你的一個問題寫在紙上，然後放下筆不再硬想，讓潛意識在放空時自然發酵。",
+          "睡前花 5 分鐘關掉所有通知，安靜回顧今天浮現過的直覺與靈感，並隨手記下來。"
+        ],
+        "reflection": "我有多久沒有給自己一段完全不被打擾、可以安靜思考的空白時間了？"
+      },
+      {
+        "id": "card-145",
+        "page": "P.145",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "激勵是有時效性的。",
+        "chapterTitle": "熱情會隨時間消退，所以我們每天都需要重新點火",
+        "insight": "聽完一場演講、看完一本好書後的熱血沸騰，通常維持不到三天就會被日常瑣事沖淡——這完全正常，因為激勵就像洗澡或充電一樣，本來就不是一勞永逸的事。真正自律的人不是永遠不會累，而是懂得建立「每天自我充電」的機制，在動力下降前主動補充能量。",
+        "actions": [
+          "建立一個自己的「能量補給清單」（例如：幾句觸動你的金句、一段熱血音樂、或一張夢想照片），放在隨時看得到的地方。",
+          "每天早上開工前，花 2 分鐘閱讀一張行動卡或重溫一次目標，替今天重新點火。",
+          "發現自己動力下滑時，不要責怪自己三分鐘熱度，立刻啟動清單裡的其中一項補給儀式。"
+        ],
+        "reflection": "當熱血消退、進入枯燥期時，我有什麼固定方法可以快速幫自己重新充電？"
+      },
+      {
+        "id": "card-222",
+        "page": "P.222",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "問題的發生不在於\n處理它的方式。",
+        "chapterTitle": "先看清問題的本質與根源，別急著用戰術掩蓋戰略盲點",
+        "insight": "許多問題反覆發生，並不是因為我們處理的動作不夠快或技巧不好，而是我們從一開始就誤判了問題的真正成因，或者在源頭的認知、習慣與預防機制出了錯。當你把焦點從「怎麼救火」拉高到「為什麼會起火」，才能從根本終結同類型的困擾。",
+        "actions": [
+          "針對最近重複出現的一件麻煩事，連續問自己 3 次「為什麼會這樣？」，挖出最底層的結構原因。",
+          "暫停手邊習慣性的修補動作 5 分鐘，思考：「如果這個問題以後再也不會發生，源頭需要改變什麼？」",
+          "在解決問題後，順手建立一個簡單的「防呆規則或檢查表」，避免下次重蹈覆轍。"
+        ],
+        "reflection": "我現在忙著處理的這件事，是在解決「真正的問題根源」，還是在替舊習慣善後？"
+      },
+      {
+        "id": "card-184",
+        "page": "P.184",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "重大的目標\n必須可以細部分解。",
+        "chapterTitle": "把龐大的大山切成每天能走完的一小階，恐懼就會消失",
+        "insight": "人之所以會在重大目標面前拖延或卻步，往往是因為腦袋裡裝著一整座還沒拆解的巨山，大腦不知道從哪裡下手只好選擇逃避。只要把大目標拆解成季度里程碑、每週重點與每天 15 分鐘的小步驟，每一小步都清晰可執行，再龐大的工程都能穩穩推進。",
+        "actions": [
+          "寫下你目前最想達成的一個大目標，把它拆成 3 個階段性里程碑。",
+          "針對「第一階段」，列出 3 個具體的執行動作，並選出其中最簡單的一個作為今天的唯一任務。",
+          "每完成一個小步驟就打一個勾，讓大腦透過具體的進度感累積持續前進的信心。"
+        ],
+        "reflection": "我現在感到壓力很大的那個目標，是不是因為我還沒把它拆小到「今天就能做完一步」的程度？"
+      },
+      {
+        "id": "card-211",
+        "page": "P.211",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "藉由表徵提醒自己想成為、\n想做、想擁有的事物。",
+        "chapterTitle": "在生活環境裡埋下「視覺線索」，讓目標天天對你說話",
+        "insight": "人的意志力其實很有限，很容易被眼前的瑣事與誘惑轉移注意力。聰明的行動者會在書桌、手機桌面或皮夾裡放置具有象徵意義的「表徵物」（如一句座右銘、一張理想畫面或信物），讓環境在無形中替你守住焦點，時刻提醒你真正想去的方向。",
+        "actions": [
+          "挑選一件能代表你現階段核心目標的小物品、圖片或一句話，擺在書桌最顯眼的位置。",
+          "把手機或電腦桌布換成能激勵你前進的視覺畫面，讓每次解鎖都成為一次微提醒。",
+          "每當視線掃過這個表徵物時，花 3 秒鐘深呼吸，確認自己當下的行動是否與目標一致。"
+        ],
+        "reflection": "如果環顧我每天待最久的空間，裡面有哪些物品正在提醒我成為更理想的自己？"
+      },
+      {
+        "id": "card-103",
+        "page": "P.103",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "生命最偉大的事物——\n就是最簡單的事物。",
+        "chapterTitle": "回歸純粹與本質，幸福往往藏在最日常的細節裡",
+        "insight": "我們常以為要擁有轟轟烈烈的成就或複雜的條件才算成功，卻在追逐的過程中忽略了身邊最純粹的美好：一頓熱騰騰的飯、一次深度的對話、健康的身體與平靜的心情。把生活化繁為簡，專注把最基本、最重要的幾件事做好，生命自然會展現出深厚的力量。",
+        "actions": [
+          "今天刻意放慢步調，全心享受一件最簡單的小事（如專心喝一杯無糖茶、散步看風景或好好吃一頓飯）。",
+          "檢視目前手邊的計畫或生活安排，砍掉一項過度複雜、讓你感到內耗的多餘環節。",
+          "睡前寫下今天發生的一件「平凡卻讓你感到踏實」的小事，練習看見日常裡的豐盛。"
+        ],
+        "reflection": "在忙著追逐遠方目標的同時，我是不是忽略了身邊那些最簡單卻最珍貴的事物？"
+      },
+      {
+        "id": "card-130",
+        "page": "P.130",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "定期檢視\n你的優良特質。",
+        "chapterTitle": "別讓謙虛變成自我否定，定期盤點你的核心優勢資產",
+        "insight": "人在面對挫折或低潮時，大腦會自動放大缺點、選擇性遺忘自己的強項，導致自信心快速流失。養成定期盤點自己優良特質與過去戰績的習慣，就像定期檢視資產負債表一樣，能幫你在關鍵時刻穩住陣腳，清楚知道自己手上有多少好牌可以打。",
+        "actions": [
+          "打開筆記本建立一張「個人優勢清單」，寫下至少 5 項你擁有的好特質（如耐心、邏輯清晰、守信用等）。",
+          "回想最近一個月你處理得不錯的一件事，標註出當時是靠清單裡的哪一項特質發揮了作用。",
+          "設定每個月底的 10 分鐘複盤提醒，定期更新並肯定自己又多培養了哪些新能力。"
+        ],
+        "reflection": "如果現在要我立刻說出自己最值得驕傲的 3 個優良特質，我能毫不猶豫地說出來嗎？"
+      },
+      {
+        "id": "card-164",
+        "page": "P.164",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "先做需要做的事，\n則想做的事就指日可待了。",
+        "chapterTitle": "先吃掉最難啃的那隻青蛙，你才能真正無憂地享受自由",
+        "insight": "許多人習慣先挑輕鬆、喜歡的小事做，把最重要但最困難的任務一路往後拖，結果一整天心裡都掛著一塊大石頭，連玩都玩得不踏實。當你鼓起勇氣在精力最好的時段優先解決「需要做的關鍵事」，剩下的時間就會變成毫無心理負擔的純粹自由。",
+        "actions": [
+          "列出今天待辦清單裡「最關鍵、最需要優先完成」的那 1 件事，在處理任何雜事前先動手做它。",
+          "設定一個 25 分鐘的專注番茄鐘，關掉所有干擾，只專心推進這件「需要做的事」。",
+          "完成後給自己一個明確的獎勵，安心去做一件你「想做的事」犒賞自己。"
+        ],
+        "reflection": "我現在正在做的事情，是因為它「最重要」，還是因為它「最輕鬆」？"
+      },
+      {
+        "id": "card-181",
+        "page": "P.181",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "99% 的困難 是\n在我們的腦袋裡面。",
+        "chapterTitle": "真正嚇倒我們的往往不是現實本身，而是腦中預演的災難片",
+        "insight": "人類的大腦為了保護安全，天生擅長把未知的風險放大好幾倍，在還沒行動前就自己嚇自己。其實大多數讓你焦慮不已的難關，一旦真正踏出去面對，往往發現遠比想像中好解決。別被腦海裡的假想敵困住，用行動去驗證現實，99% 的恐懼都會自動消散。",
+        "actions": [
+          "寫下你現在最擔心的那件事，誠實區分哪些是「已經發生的客觀事實」，哪些只是「我腦中猜測的恐懼」。",
+          "針對你最害怕的那個畫面，問自己：「就算真的發生了，我有什麼具體方法可以補救？」",
+          "立刻做一個最小規模的測試行動（如打一通電話確認、發一封詢問信），用真實回饋打破腦中的幻想。"
+        ],
+        "reflection": "我現在感到的壓力，有多少來自眼前的實際難題，又有多少只是我自己在腦袋裡演完的悲劇？"
+      },
+      {
+        "id": "card-113",
+        "page": "P.113",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "輸入決定輸出。",
+        "chapterTitle": "你每天餵給心智什麼養分，就會長出什麼樣的人生格局",
+        "insight": "就像電腦程式的「Garbage in, garbage out」，一個人的談吐、決策品質與情緒狀態，完全取決於他平日吸收了什麼資訊、跟什麼樣的人交流、閱讀了什麼內容。想要改變外在的表現與成果，最有效的方法就是從源頭把關每天進入腦袋的「資訊飲食」。",
+        "actions": [
+          "檢視今天滑手機與看資訊的時間，取消追蹤 2 個只會製造焦慮或八卦的帳號，換成能帶來啟發的來源。",
+          "今天刻意吸收一份「高品質輸入」（如閱讀好書 10 頁、聽一場深度對談或請教一位前輩）。",
+          "在接收新知識後，試著用 3 句話寫下心得或分享給朋友，完成從「輸入」到「輸出」的閉環。"
+        ],
+        "reflection": "如果把這週我看過的影片、文章與聊天內容列成一張營養成分表，它是在滋養我還是在消耗我？"
+      },
+      {
+        "id": "card-123",
+        "page": "P.123",
+        "book": "讓未來的你 超越 現在的自己一",
+        "quote": "所有輸入心裡的訊息\n有 90% 都是負面消極的。",
+        "chapterTitle": "幫大腦裝上「正面濾網」，別讓負面雜訊佔領你的思考空間",
+        "insight": "從新聞媒體的聳動標題、周遭人的抱怨，到自己腦中冒出的自我懷疑，我們每天接收的資訊裡有高達九成帶著焦慮、恐懼或批判。如果不刻意篩選，大腦就會被這些消極訊號填滿；唯有主動建立心理防護罩，過濾掉無效雜音並刻意輸入正向養分，才能守住內心的平靜與行動力。",
+        "actions": [
+          "今天刻意減少滑新聞、八卦或負面情緒貼文的時間，把注意力留給能帶來啟發的內容。",
+          "當聽到別人的抱怨或酸言酸語時，在心裡默念「這是對方的情緒，不是我的現實」，不把垃圾往心裡收。",
+          "睡前花 3 分鐘寫下今天發生或學到的 2 件正面小事，替大腦重新校準正向頻道。"
+        ],
+        "reflection": "我今天吸收的資訊與對話中，有多少是在幫我充電，又有多少只是在製造不必要的焦慮？"
+      },
+      {
+        "id": "card-064",
+        "page": "P.64",
+        "book": "讓未來的你 超越 現在的自己二",
+        "quote": "幫助別人得到想要的東西，\n可擁有你想要的每件事物。",
+        "chapterTitle": "用「先成就他人」的思維，打開人生最寬廣的資源通道",
+        "insight": "這句話道出了合作與人際雙贏的底層邏輯：每個人最關心的都是自己的需求與痛點。當你放下「我能從對方身上拿走什麼」的算計，轉而思考「我能怎麼幫對方解決問題、得到他想要的成果」，信任與機會就會自然向你匯聚，你渴望的目標也會隨之水到渠成。",
+        "actions": [
+          "在今天的一場溝通或合作前，先花 2 分鐘站在對方立場思考：「他現在最需要被解決的痛點是什麼？」",
+          "主動分享一個實用的工具、人脈或經驗給身邊需要的人，不求立刻回報。",
+          "把今天要提出的一個請求或提案，重新包裝成「這件事對對方有什麼具體幫助」的角度來表達。"
+        ],
+        "reflection": "在我目前想達成的目標裡，我能先幫哪一位夥伴或客戶實現他最在意的期待？"
+      }
+    ];
+
+    // 狀態管理變數
+    let cardsDeck = [];
+    let currentCard = null;
+    let currentIndex = 0;
+    let isFlipped = false;
+    let isDailyMode = false;
+    let checkedActionsState = {};
+
+    // =========================================================================
+    // 2. 初始化與 PWA 動態 Manifest 設定
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadCheckedState();
+      initDeck();
+      setupDynamicManifest();
+      pickInitialCard();
+    });
+
+    function loadCheckedState() {
+      try {
+        const saved = localStorage.getItem('action_card_checked_v1');
+        if (saved) checkedActionsState = JSON.parse(saved);
+      } catch (e) {
+        checkedActionsState = {};
+      }
+    }
+
+    function saveCheckedState() {
+      try {
+        localStorage.setItem('action_card_checked_v1', JSON.stringify(checkedActionsState));
+      } catch (e) {
+        // 忽略無痕模式儲存限制
+      }
+    }
+
+    function getLocalDateString() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function setupDynamicManifest() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#1E352F"/><circle cx="96" cy="96" r="64" fill="none" stroke="#C8963E" stroke-width="3"/><path d="M96 32L106 86L160 96L106 106L96 160L86 106L32 96L86 86Z" fill="#C8963E"/></svg>`;
+      const iconUrl = "data:image/svg+xml;base64," + btoa(svgIcon);
+
+      const manifest = {
+        name: "積極思考行動卡",
+        short_name: "行動卡",
+        description: "遇到問題不知道怎麼行動時，抽一張積極思考行動卡，讓未來的你超越現在的自己。",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#F6F3EC",
+        theme_color: "#1E352F",
+        icons: [
+          { src: iconUrl, sizes: "192x192", type: "image/svg+xml" },
+          { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const manifestURL = URL.createObjectURL(blob);
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = manifestURL;
+      document.head.appendChild(link);
+    }
+
+    function initDeck() {
+      // 自動依據 id 去除重複卡片，確保每張牌抽中機率均等
+      const uniqueMap = new Map();
+      DEFAULT_CARDS.forEach(card => {
+        if (!uniqueMap.has(card.id)) {
+          uniqueMap.set(card.id, card);
+        }
+      });
+      cardsDeck = Array.from(uniqueMap.values());
+      document.getElementById('deckCountBadge').textContent = cardsDeck.length;
+    }
+
+    // =========================================================================
+    // 3. 抽卡與翻牌核心邏輯
+    // =========================================================================
+    function pickInitialCard() {
+      currentIndex = Math.floor(Math.random() * cardsDeck.length);
+      currentCard = cardsDeck[currentIndex];
+      renderCardData(currentCard, currentIndex);
+    }
+
+    function renderCardData(card, index) {
+      if (!card) return;
+      const idxStr = String((index ?? 0) + 1).padStart(3, '0');
+      document.getElementById('cardIndexTag').textContent = `#${idxStr}`;
+      document.getElementById('cardPage').textContent = card.page || 'P.---';
+      document.getElementById('cardBook').textContent = card.book || '讓未來的你 超越 現在的自己一';
+      document.getElementById('cardQuote').textContent = card.quote || '';
+
+      // 同步更新行動指南抽屜內容
+      document.getElementById('drawerPageBadge').textContent = card.page || 'P.---';
+      document.getElementById('drawerPageText').textContent = card.page || '';
+      document.getElementById('drawerBook').textContent = card.book || '';
+      document.getElementById('drawerChapterTitle').textContent = card.chapterTitle || '今日行動心法';
+      document.getElementById('drawerQuote').textContent = (card.quote || '').replace(/\n/g, '');
+      document.getElementById('drawerInsight').textContent = card.insight || '';
+      document.getElementById('drawerReflection').textContent = card.reflection || '';
+
+      // 渲染 3 個可勾選微行動並計算完成進度
+      const actionsContainer = document.getElementById('drawerActionsList');
+      actionsContainer.innerHTML = '';
+      const actions = Array.isArray(card.actions) ? card.actions : [];
+      let completedCount = 0;
+
+      actions.forEach((actionText, i) => {
+        const key = `${card.id}_${i}`;
+        const isChecked = !!checkedActionsState[key];
+        if (isChecked) completedCount++;
+
+        const item = document.createElement('label');
+        item.className = `flex items-start gap-3 p-3.5 rounded-xl border transition cursor-pointer ${
+          isChecked 
+            ? 'bg-amber-pale/40 border-amber-base text-forest-dark' 
+            : 'bg-paper-bg border-amber-base/20 text-forest-base hover:border-amber-base/50'
+        }`;
+        item.innerHTML = `
+          <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleActionCheck('${key}')"
+            class="mt-1 w-4 h-4 accent-[#1E352F] rounded cursor-pointer shrink-0" />
+          <span class="text-sm leading-relaxed ${isChecked ? 'line-through opacity-65' : ''}">${actionText}</span>
+        `;
+        actionsContainer.appendChild(item);
+      });
+
+      document.getElementById('actionProgressText').textContent = `${completedCount} / ${actions.length} 已完成`;
+    }
+
+    function toggleActionCheck(key) {
+      checkedActionsState[key] = !checkedActionsState[key];
+      saveCheckedState();
+      renderCardData(currentCard, currentIndex);
+      if (checkedActionsState[key]) {
+        showToast('太棒了！已記錄這項承諾行動 ✨');
+      }
+    }
+
+    function handleCardClick() {
+      if (!isFlipped) {
+        flipCardToBack();
+      } else {
+        openGuideDrawer();
+      }
+    }
+
+    function flipCardToBack() {
+      isFlipped = true;
+      document.getElementById('cardInner').classList.add('is-flipped');
+      document.getElementById('preFlipControls').classList.add('hidden');
+      document.getElementById('postFlipControls').classList.remove('hidden');
+      document.getElementById('postFlipControls').classList.add('flex');
+      document.getElementById('statusBanner').textContent = isDailyMode 
+        ? '這是你今天的專屬主牌，點擊卡片可看詳細行動指南' 
+        : '指引已揭曉！點擊卡片或下方按鈕查看行動小章節';
+    }
+
+    function drawNewCard() {
+      isDailyMode = false;
+      updateDailyButtonUI();
+
+      isFlipped = false;
+      document.getElementById('cardInner').classList.remove('is-flipped');
+      document.getElementById('postFlipControls').classList.add('hidden');
+      document.getElementById('postFlipControls').classList.remove('flex');
+      document.getElementById('preFlipControls').classList.remove('hidden');
+      document.getElementById('statusBanner').textContent = '重新洗牌中... 點擊卡片翻開新指引';
+
+      const wrapper = document.getElementById('cardWrapper');
+      wrapper.classList.remove('animate-draw');
+      void wrapper.offsetWidth;
+      wrapper.classList.add('animate-draw');
+
+      setTimeout(() => {
+        let nextIdx = Math.floor(Math.random() * cardsDeck.length);
+        if (cardsDeck.length > 1 && currentCard) {
+          let safety = 0;
+          while (cardsDeck[nextIdx].id === currentCard.id && safety < 15) {
+            nextIdx = Math.floor(Math.random() * cardsDeck.length);
+            safety++;
+          }
+        }
+        currentIndex = nextIdx;
+        currentCard = cardsDeck[currentIndex];
+        renderCardData(currentCard, currentIndex);
+      }, 220);
+    }
+
+    function toggleDailyCard() {
+      isDailyMode = true;
+      updateDailyButtonUI();
+
+      const todayStr = getLocalDateString();
+      const storageKey = `daily_card_v2_${todayStr}`;
+      let savedId = null;
+      try {
+        savedId = localStorage.getItem(storageKey);
+      } catch (e) {}
+
+      let foundIdx = cardsDeck.findIndex(c => String(c.id) === String(savedId));
+      if (foundIdx === -1) {
+        foundIdx = Math.floor(Math.random() * cardsDeck.length);
+        try {
+          localStorage.setItem(storageKey, cardsDeck[foundIdx].id);
+        } catch (e) {}
+      }
+
+      currentIndex = foundIdx;
+      currentCard = cardsDeck[currentIndex];
+      renderCardData(currentCard, currentIndex);
+
+      const wrapper = document.getElementById('cardWrapper');
+      wrapper.classList.remove('animate-draw');
+      void wrapper.offsetWidth;
+      wrapper.classList.add('animate-draw');
+
+      if (!isFlipped) {
+        flipCardToBack();
+      }
+      showToast(`已載入 ${todayStr} 今日專屬主牌`);
+    }
+
+    function updateDailyButtonUI() {
+      const btn = document.getElementById('dailyModeBtn');
+      const dot = document.getElementById('dailyDot');
+      if (isDailyMode) {
+        btn.classList.add('border-amber-base', 'bg-amber-pale/70');
+        dot.classList.add('animate-ping');
+      } else {
+        btn.classList.remove('border-amber-base', 'bg-amber-pale/70');
+        dot.classList.remove('animate-ping');
+      }
+    }
+
+    // =========================================================================
+    // 4. 行動指南抽屜開關與分享功能
+    // =========================================================================
+    function openGuideDrawer() {
+      const drawer = document.getElementById('guideDrawer');
+      if (!drawer) return;
+      drawer.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeGuideDrawer() {
+      const drawer = document.getElementById('guideDrawer');
+      if (!drawer) return;
+      drawer.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeGuideDrawer();
+        closePwaHelpModal();
+        return;
+      }
+      const isModalOpen =
+        !document.getElementById('guideDrawer')?.classList.contains('hidden') ||
+        !document.getElementById('pwaHelpModal')?.classList.contains('hidden');
+      if (!isModalOpen && (e.key === 'Enter' || e.key === ' ') && document.activeElement === document.getElementById('cardWrapper')) {
+        e.preventDefault();
+        handleCardClick();
+      }
+    });
+
+    async function shareCurrentCard() {
+      if (!currentCard) return;
+      const cleanQuote = currentCard.quote.replace(/\n/g, '');
+      const shareText = `【積極思考行動卡｜${currentCard.page}】\n「${cleanQuote}」\n\n💡 ${currentCard.chapterTitle}\n${currentCard.insight}\n\n📖 出處：《${currentCard.book}》`;
+      
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(shareText);
+          showToast('已複製金句與行動指南，快貼給朋友吧！');
+          return;
+        }
+      } catch (err) {
+        // 降級至傳統複製方式
+      }
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = shareText;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製金句與行動指南，快貼給朋友吧！');
+      } catch (err) {
+        showToast('複製失敗，請手動選取文字');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    // =========================================================================
+    // 5. PWA 安裝提示與輕量級訊息框
+    // =========================================================================
+    function openPwaHelpModal() {
+      document.getElementById('pwaHelpModal').classList.remove('hidden');
+    }
+
+    function closePwaHelpModal() {
+      document.getElementById('pwaHelpModal').classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toastMsg');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2400);
+    }
+  </script>
+</body>
+</html>

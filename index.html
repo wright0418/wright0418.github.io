@@ -3,384 +3,220 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ARCADE NEXUS // 明亮星際遊戲大廳</title>
+  <title>奇峯 (Wright)｜硬體・韌體・AI 與互動創作空間</title>
+  <meta name="description" content="奇峯 (Wright) 的個人空間：橫跨數位硬體電路設計、MCU 韌體開發、AI 工具應用與互動網頁小作品。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="zh_TW" />
+  <meta property="og:title" content="奇峯 (Wright)｜硬體・韌體・AI 與互動創作空間" />
+  <meta property="og:description" content="橫跨數位硬體電路設計、MCU 韌體開發、AI 工具應用與互動網頁小作品的個人空間。" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="portal.css" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/site.css" />
 </head>
 <body>
-  <!-- 明亮動態背景光暈與互動粒子畫布 -->
-  <div class="ambient-orbs">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
-  </div>
-  <canvas id="fx-canvas"></canvas>
+  <!-- 全站頂部導覽列 -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand-mark">
+        <span class="brand-monogram">峯</span>
+        <span class="brand-label">
+          <strong>奇峯 · Wright</strong>
+          <span>PERSONAL ARCHIVE</span>
+        </span>
+      </a>
 
-  <!-- 頂部導覽列 -->
-  <header class="top-bar">
-    <div class="brand-group">
-      <div class="brand-logo">🎮</div>
-      <div class="brand-text">
-        <h1>星際遊戲大廳</h1>
-        <span class="font-tech">ARCADE NEXUS PORTAL</span>
-      </div>
-    </div>
-
-    <div class="top-actions">
-      <div class="status-chip">
-        上線進度：<strong class="font-tech">3 / 6</strong>
-      </div>
-      <button id="btn-open-drawer" class="drawer-trigger" type="button">
-        <span>☰</span>
-        <span>拉出遊戲選單</span>
-      </button>
+      <nav class="nav-menu" aria-label="主要導覽">
+        <a href="index.html" class="nav-link active">首頁</a>
+        <a href="pages/about.html" class="nav-link">關於我</a>
+        <a href="pages/projects.html" class="nav-link">專案誌</a>
+        <a href="games/index.html" class="nav-link">遊戲大廳</a>
+        <a href="apps/action-card/index.html" class="nav-link">行動卡</a>
+      </nav>
     </div>
   </header>
 
-  <!-- 左側邊緣快速拉出把手 -->
-  <button id="edge-handle" class="edge-handle font-tech" type="button" title="拉出側邊遊戲選單">
-    GAMES ☰
-  </button>
-
-  <!-- 中央焦點展示舞台 -->
-  <main class="main-stage">
-    <section id="spotlight-card" class="spotlight-card">
-      <div class="spotlight-inner">
-        <div class="spotlight-sheen"></div>
-
-        <div class="spotlight-header">
-          <span id="hero-slot" class="slot-pill font-tech">GAME 01 // SELECTED</span>
-          <span id="hero-status" class="state-badge live">可遊玩 PLAYABLE</span>
-        </div>
-
-        <div class="spotlight-body">
-          <div id="hero-icon" class="hero-icon-box">🚀</div>
-          <div>
-            <h2 id="hero-title" class="hero-title">星際先鋒</h2>
-            <div id="hero-subtitle" class="hero-subtitle font-tech">STAR VANGUARD 3D</div>
-            <p id="hero-desc" class="hero-desc">
-              駕駛先鋒級戰機穿越星際隕石帶，攔截敵方無人機與菁英巡洋艦的 3D 太空射擊遊戲。
-            </p>
-          </div>
-        </div>
-
-        <div class="spotlight-footer">
-          <span id="hero-file" class="file-tag">games/star-vanguard.html</span>
-          <div class="action-group">
-            <button id="btn-stage-drawer" class="btn-outline" type="button">☰ 切換其他遊戲</button>
-            <a id="hero-launch" href="games/star-vanguard.html" class="btn-launch">
-              <span>立即出擊</span>
-              <span>→</span>
+  <main>
+    <!-- Hero：精簡留白與好奇鉤子 -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">HARDWARE × FIRMWARE × AI MAKER</div>
+          <h1 class="hero-title">
+            你好，我是<span class="highlight">奇峯 (Wright)</span>。<br />
+            從數位電路底層，走向有溫度的 AI 與互動創作。
+          </h1>
+          <p class="hero-lead">
+            平時和數位硬體電路、MCU 韌體打交道，私下則喜歡把閱讀靈感、AI 工具與突發奇想，動手打造成可以實際點開體驗的網頁小作品與工具。
+          </p>
+          <div class="btn-row">
+            <a href="pages/about.html" class="btn btn-primary">
+              <span>認識奇峯</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <a href="pages/projects.html" class="btn btn-secondary">
+              <span>瀏覽專案誌</span>
             </a>
           </div>
+        </div>
+
+        <!-- 引發好奇的個人筆記索引卡 -->
+        <aside class="curiosity-card" aria-label="個人關鍵字速寫">
+          <div class="curiosity-meta">
+            <span>FIELD NOTES // 2026</span>
+            <span class="status-dot">持續創作中</span>
+          </div>
+          <ul class="signal-list">
+            <li>
+              <span class="signal-num">01</span>
+              <div class="signal-text">
+                <strong>硬體與韌體的底層視角</strong>
+                <span>數位電路設計 × MCU 韌體開發 × 電子 DIY</span>
+              </div>
+            </li>
+            <li>
+              <span class="signal-num">02</span>
+              <div class="signal-text">
+                <strong>AI 工具與軟體實踐</strong>
+                <span>自動化小工具 × 產品企劃 × 快速落地原型</span>
+              </div>
+            </li>
+            <li>
+              <span class="signal-num">03</span>
+              <div class="signal-text">
+                <strong>閱讀、思考與好玩實驗</strong>
+                <span>自我成長卡片 App × 瀏覽器互動小遊戲</span>
+              </div>
+            </li>
+          </ul>
+          <a href="pages/about.html" class="curiosity-link">
+            <span>翻開完整的個人介紹與理念</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 專長與興趣速覽（乾淨俐落，不雜亂） -->
+    <section class="section section-divider">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">PROFILE SNAPSHOT</div>
+            <h2 class="section-title">專長與興趣，是我看待世界的兩副眼鏡</h2>
+          </div>
+          <a href="pages/about.html" class="section-more">
+            <span>了解更多關於我</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        <div class="editorial-grid-2">
+          <article class="editorial-panel">
+            <div>
+              <div class="panel-kicker">01 / EXPERTISE</div>
+              <h3 class="panel-title">專業技能與實作</h3>
+              <p class="panel-desc">
+                習慣從系統底層理解問題，再結合軟體與 AI 工具把抽象的想法做成能真正運作的成品。
+              </p>
+              <div class="tag-list">
+                <span class="tag tag-forest">數位硬體電路設計</span>
+                <span class="tag tag-forest">MCU 韌體設計</span>
+                <span class="tag tag-forest">AI 工具應用與自動化</span>
+                <span class="tag">軟體工程 / 程式設計</span>
+                <span class="tag">產品企劃與創意發想</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="editorial-panel">
+            <div>
+              <div class="panel-kicker">02 / INTERESTS</div>
+              <h3 class="panel-title">好奇心與日常探索</h3>
+              <p class="panel-desc">
+                工作之外的靈感大多來自書本、開發板與新奇的 AI 玩具——看到有趣的點子，就想自己做一個來玩。
+              </p>
+              <div class="tag-list">
+                <span class="tag tag-accent">閱讀與自我成長</span>
+                <span class="tag tag-accent">電子 DIY / Maker 自造</span>
+                <span class="tag">小遊戲與互動實驗</span>
+                <span class="tag">探索新科技與 AI 玩具</span>
+              </div>
+            </div>
+          </article>
         </div>
       </div>
     </section>
 
-    <div class="quick-hints">
-      <span>快捷操控：</span>
-      <span><span class="kbd">Tab</span> 開關側邊欄</span>
-      <span><span class="kbd">1</span>–<span class="kbd">6</span> 快速切換</span>
-      <span><span class="kbd">Enter</span> 進入遊戲</span>
-    </div>
+    <!-- 精選互動作品雙分頁入口 -->
+    <section class="section section-divider">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">SELECTED WORKS</div>
+            <h2 class="section-title">直接點開體驗的獨立作品</h2>
+          </div>
+          <a href="pages/projects.html" class="section-more">
+            <span>前往完整專案誌</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        <div class="editorial-grid-2">
+          <!-- 分頁一：星際遊戲大廳 -->
+          <a href="games/index.html" class="work-card theme-game">
+            <div>
+              <div class="work-top">
+                <span class="work-index">WORK 01</span>
+                <span class="work-badge">3 款可遊玩遊戲</span>
+              </div>
+              <h3 class="work-title">星際遊戲大廳</h3>
+              <div class="work-sub">ARCADE NEXUS // INTERACTIVE GAMES</div>
+              <p class="work-desc">
+                收錄《星際先鋒 3D》、《俄羅斯方塊：創意變形》與《幾何打磚塊》等獨立網頁小遊戲，從物理碰撞到畫面特效皆可直接在瀏覽器暢玩。
+              </p>
+            </div>
+            <div class="work-footer">
+              <span>進入遊戲大廳</span>
+              <span class="work-arrow" aria-hidden="true">→</span>
+            </div>
+          </a>
+
+          <!-- 分頁二：積極思考行動卡 -->
+          <a href="apps/action-card/index.html" class="work-card theme-card">
+            <div>
+              <div class="work-top">
+                <span class="work-index">WORK 02</span>
+                <span class="work-badge">52 張行動指引卡</span>
+              </div>
+              <h3 class="work-title">積極思考行動卡</h3>
+              <div class="work-sub">ACTION GUIDANCE DECK // WEB APP</div>
+              <p class="work-desc">
+                源自閱讀與自我成長筆記的靜態卡片工具。靜下心想著眼前的問題，透過 3D 翻牌抽出今日專屬金句與具體行動建議。
+              </p>
+            </div>
+            <div class="work-footer">
+              <span>開啟行動卡 App</span>
+              <span class="work-arrow" aria-hidden="true">→</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- 側邊滑出選單遮罩 -->
-  <div id="drawer-backdrop" class="drawer-backdrop"></div>
-
-  <!-- 側邊滑出遊戲選單 -->
-  <aside id="game-drawer" class="game-drawer" aria-label="遊戲選擇側邊欄">
-    <div class="drawer-header">
-      <div>
-        <div class="drawer-title">選擇遊戲</div>
-        <div class="drawer-sub font-tech">6 INDEPENDENT HTML SLOTS</div>
+  <!-- 全站統一頁尾 -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 奇峯 (Wright) · Built with static HTML &amp; curiosity.</div>
+      <div class="footer-links">
+        <a href="pages/about.html">關於我</a>
+        <a href="pages/projects.html">專案誌</a>
+        <a href="https://github.com/wright0418" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="mailto:wright0418.wu@gmail.com">wright0418.wu@gmail.com</a>
       </div>
-      <button id="btn-close-drawer" class="drawer-close" type="button" aria-label="關閉選單">✕</button>
     </div>
-
-    <div id="drawer-list" class="drawer-list"></div>
-
-    <div class="drawer-footer">
-      每個遊戲皆獨立 HTML 檔案管理 · 點擊切換舞台，再按進入
-    </div>
-  </aside>
-
-  <script>
-    (function () {
-      'use strict';
-
-      const GAMES = [
-        {
-          id: '01',
-          title: '星際先鋒',
-          subtitle: 'STAR VANGUARD 3D',
-          desc: '駕駛先鋒級戰機穿越星際隕石帶，攔截敵方無人機與菁英巡洋艦的 3D 太空射擊遊戲。',
-          icon: '🚀',
-          url: 'games/star-vanguard.html',
-          playable: true,
-          cta: '立即出擊'
-        },
-        {
-          id: '02',
-          title: '俄羅斯方塊：創意變形',
-          subtitle: 'MORPH TETRIS',
-          desc: '除了經典方塊，還會出現十字型、U型、流沙方塊，並可發動創意變形精準補洞！',
-          icon: '🧩',
-          url: 'games/game-02.html',
-          playable: true,
-          cta: '立即遊玩'
-        },
-        {
-          id: '03',
-          title: '幾何打磚塊',
-          subtitle: 'PRISM BREAKER',
-          desc: '六邊形、菱形、三角形與圓形磚塊組成，採用精確幾何法線反射與子步進物理！',
-          icon: '🔷',
-          url: 'games/game-03.html',
-          playable: true,
-          cta: '立即遊玩'
-        },
-        {
-          id: '04',
-          title: '預備遊戲 04',
-          subtitle: 'COMING SOON // SLOT 04',
-          desc: '此欄位已預留獨立 HTML 頁面，遊戲主題尚未決定，敬請期待後續更新。',
-          icon: '👾',
-          url: 'games/game-04.html',
-          playable: false,
-          cta: '查看預備頁'
-        },
-        {
-          id: '05',
-          title: '預備遊戲 05',
-          subtitle: 'COMING SOON // SLOT 05',
-          desc: '此欄位已預留獨立 HTML 頁面，遊戲主題尚未決定，敬請期待後續更新。',
-          icon: '🎯',
-          url: 'games/game-05.html',
-          playable: false,
-          cta: '查看預備頁'
-        },
-        {
-          id: '06',
-          title: '預備遊戲 06',
-          subtitle: 'COMING SOON // SLOT 06',
-          desc: '此欄位已預留獨立 HTML 頁面，遊戲主題尚未決定，敬請期待後續更新。',
-          icon: '⚡',
-          url: 'games/game-06.html',
-          playable: false,
-          cta: '查看預備頁'
-        }
-      ];
-
-      let currentIndex = 0;
-
-      const drawer = document.getElementById('game-drawer');
-      const backdrop = document.getElementById('drawer-backdrop');
-      const drawerList = document.getElementById('drawer-list');
-      const spotlightCard = document.getElementById('spotlight-card');
-
-      const heroSlot = document.getElementById('hero-slot');
-      const heroStatus = document.getElementById('hero-status');
-      const heroIcon = document.getElementById('hero-icon');
-      const heroTitle = document.getElementById('hero-title');
-      const heroSubtitle = document.getElementById('hero-subtitle');
-      const heroDesc = document.getElementById('hero-desc');
-      const heroFile = document.getElementById('hero-file');
-      const heroLaunch = document.getElementById('hero-launch');
-
-      function openDrawer() {
-        drawer.classList.add('open');
-        backdrop.classList.add('open');
-      }
-
-      function closeDrawer() {
-        drawer.classList.remove('open');
-        backdrop.classList.remove('open');
-      }
-
-      function toggleDrawer() {
-        if (drawer.classList.contains('open')) {
-          closeDrawer();
-        } else {
-          openDrawer();
-        }
-      }
-
-      function renderDrawerList() {
-        drawerList.innerHTML = '';
-        GAMES.forEach((game, idx) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'drawer-item' + (idx === currentIndex ? ' active' : '');
-          btn.style.setProperty('--idx', idx);
-          btn.innerHTML = `
-            <div class="item-icon">${game.icon}</div>
-            <div class="item-info">
-              <div class="item-top">
-                <span class="item-slot font-tech">GAME ${game.id}</span>
-                <span class="item-tag ${game.playable ? 'live' : 'soon'}">
-                  ${game.playable ? '可遊玩' : '遊戲未定'}
-                </span>
-              </div>
-              <div class="item-title">${game.title}</div>
-            </div>
-            <span class="item-arrow">→</span>
-          `;
-          btn.addEventListener('click', () => {
-            selectGame(idx);
-            if (window.innerWidth <= 720) {
-              closeDrawer();
-            }
-          });
-          drawerList.appendChild(btn);
-        });
-      }
-
-      function selectGame(idx) {
-        if (idx < 0 || idx >= GAMES.length) return;
-        currentIndex = idx;
-        const game = GAMES[idx];
-
-        spotlightCard.classList.add('switching');
-        setTimeout(() => {
-          heroSlot.textContent = `GAME ${game.id} // SELECTED`;
-          heroStatus.textContent = game.playable ? '可遊玩 PLAYABLE' : '遊戲未定 COMING SOON';
-          heroStatus.className = 'state-badge ' + (game.playable ? 'live' : 'soon');
-          heroIcon.textContent = game.icon;
-          heroTitle.textContent = game.title;
-          heroSubtitle.textContent = game.subtitle;
-          heroDesc.textContent = game.desc;
-          heroFile.textContent = game.url;
-          heroLaunch.href = game.url;
-          heroLaunch.className = 'btn-launch' + (game.playable ? '' : ' soon-mode');
-          heroLaunch.innerHTML = `<span>${game.cta}</span><span>→</span>`;
-
-          spotlightCard.classList.remove('switching');
-        }, 160);
-
-        renderDrawerList();
-      }
-
-      /* 3D 傾斜與動態反光互動 */
-      spotlightCard.addEventListener('mousemove', (e) => {
-        const rect = spotlightCard.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        const rx = ((y / rect.height) - 0.5) * -9;
-        const ry = ((x / rect.width) - 0.5) * 9;
-        spotlightCard.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-        spotlightCard.style.setProperty('--mx', `${((x / rect.width) * 100).toFixed(1)}%`);
-        spotlightCard.style.setProperty('--my', `${((y / rect.height) * 100).toFixed(1)}%`);
-      });
-
-      spotlightCard.addEventListener('mouseleave', () => {
-        spotlightCard.style.transform = 'rotateX(0deg) rotateY(0deg)';
-      });
-
-      /* 綁定按鈕與快捷鍵 */
-      document.getElementById('btn-open-drawer').addEventListener('click', openDrawer);
-      document.getElementById('btn-stage-drawer').addEventListener('click', openDrawer);
-      document.getElementById('edge-handle').addEventListener('click', openDrawer);
-      document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
-      backdrop.addEventListener('click', closeDrawer);
-
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'Tab') {
-          e.preventDefault();
-          toggleDrawer();
-        } else if (e.key === 'Escape') {
-          closeDrawer();
-        } else if (e.key >= '1' && e.key <= '6') {
-          selectGame(Number(e.key) - 1);
-        } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-          selectGame((currentIndex + 1) % GAMES.length);
-        } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-          selectGame((currentIndex - 1 + GAMES.length) % GAMES.length);
-        } else if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON' && document.activeElement.tagName !== 'A') {
-          window.location.href = GAMES[currentIndex].url;
-        }
-      });
-
-      /* 明亮互動光點背景畫布 */
-      const canvas = document.getElementById('fx-canvas');
-      const ctx = canvas.getContext('2d');
-      let particles = [];
-      let pointer = { x: -999, y: -999 };
-
-      function resizeCanvas() {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-      }
-
-      function initParticles() {
-        const count = Math.min(48, Math.floor((window.innerWidth * window.innerHeight) / 26000));
-        const colors = ['#38bdf8', '#818cf8', '#f472b6', '#34d399'];
-        particles = Array.from({ length: count }, (_, i) => ({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          vx: (Math.random() - 0.5) * 0.55,
-          vy: (Math.random() - 0.5) * 0.55,
-          r: 2 + Math.random() * 3.5,
-          color: colors[i % colors.length]
-        }));
-      }
-
-      function animateParticles() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
-          const dx = pointer.x - p.x;
-          const dy = pointer.y - p.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 140 && dist > 1) {
-            p.x -= (dx / dist) * 0.9;
-            p.y -= (dy / dist) * 0.9;
-          }
-          p.x += p.vx;
-          p.y += p.vy;
-          if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
-          if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
-
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
-          ctx.globalAlpha = 0.45;
-          ctx.fill();
-
-          for (let j = i + 1; j < particles.length; j++) {
-            const q = particles[j];
-            const d = Math.hypot(p.x - q.x, p.y - q.y);
-            if (d < 120) {
-              ctx.beginPath();
-              ctx.moveTo(p.x, p.y);
-              ctx.lineTo(q.x, q.y);
-              ctx.strokeStyle = p.color;
-              ctx.globalAlpha = (1 - d / 120) * 0.16;
-              ctx.lineWidth = 1;
-              ctx.stroke();
-            }
-          }
-        }
-        ctx.globalAlpha = 1;
-        requestAnimationFrame(animateParticles);
-      }
-
-      window.addEventListener('mousemove', (e) => {
-        pointer.x = e.clientX;
-        pointer.y = e.clientY;
-      });
-      window.addEventListener('resize', () => {
-        resizeCanvas();
-        initParticles();
-      });
-
-      resizeCanvas();
-      initParticles();
-      animateParticles();
-      renderDrawerList();
-    })();
-  </script>
+  </footer>
 </body>
 </html>

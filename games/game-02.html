@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>俄羅斯方塊：創意變形 // MORPH TETRIS</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet" />
@@ -170,7 +171,8 @@
       max-width: 340px;
       margin-top: 12px;
       gap: 8px;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
     }
     .m-btn {
       padding: 14px 8px;
@@ -178,14 +180,27 @@
       border: 1px solid #cbd5e1;
       background: #fff;
       font-weight: 900;
-      font-size: 1rem;
+      font-size: 0.96rem;
       color: var(--text);
       box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
     }
     .m-btn:active { transform: scale(0.95); background: #e0f2fe; }
+    .m-btn-morph {
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      color: #fff;
+      border-color: transparent;
+    }
+    .m-btn-morph:active { background: linear-gradient(135deg, #db2777, #7c3aed); }
 
     @media (max-width: 680px) {
       .side-panel { width: 100%; max-width: 340px; }
+      #board { max-width: calc(100vw - 44px); height: auto; }
+      .mobile-controls { display: grid; }
+    }
+    @media (hover: none) and (pointer: coarse) {
       .mobile-controls { display: grid; }
     }
   </style>
@@ -199,7 +214,7 @@
     <div class="top-btns">
       <button id="btn-pause" class="btn" type="button">⏸ 暫停</button>
       <button id="btn-restart" class="btn" type="button">↺ 重來</button>
-      <a href="../index.html" class="btn">🏠 返回大廳</a>
+      <a href="index.html" class="btn">🏠 返回大廳</a>
     </div>
   </header>
 
@@ -270,11 +285,13 @@
       </div>
     </aside>
 
-    <div class="mobile-controls">
-      <button class="m-btn" data-act="left">◀</button>
-      <button class="m-btn" data-act="rotate">⟳ 轉</button>
-      <button class="m-btn" data-act="right">▶</button>
-      <button class="m-btn" data-act="drop">⬇ 落</button>
+    <div class="mobile-controls" aria-label="觸控操作按鈕">
+      <button class="m-btn" type="button" data-act="left">◀ 左移</button>
+      <button class="m-btn" type="button" data-act="rotate">⟳ 旋轉</button>
+      <button class="m-btn" type="button" data-act="right">右移 ▶</button>
+      <button class="m-btn" type="button" data-act="down">↓ 緩降</button>
+      <button class="m-btn" type="button" data-act="drop">⬇ 直落</button>
+      <button class="m-btn m-btn-morph" type="button" data-act="morph">✨ 變形</button>
     </div>
   </main>
 
@@ -666,8 +683,10 @@
           const act = btn.dataset.act;
           if (act === 'left' && !collide(current.matrix, current.x - 1, current.y)) current.x--;
           if (act === 'right' && !collide(current.matrix, current.x + 1, current.y)) current.x++;
+          if (act === 'down') drop();
           if (act === 'rotate') rotateCurrent();
           if (act === 'drop') hardDrop();
+          if (act === 'morph') triggerMorph();
         });
       });
 
