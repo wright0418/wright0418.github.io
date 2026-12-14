@@ -14,7 +14,8 @@
 | **關於我** | `pages/about.html` | 完整介紹專業背景（數位硬體電路、MCU 韌體、AI 工具、軟體與產品企劃）、日常興趣與聯絡方式 |
 | **專案誌** | `pages/projects.html` | 系統整理個人作品脈絡、設計亮點，並預留未來硬體 × AI 實驗室展示槽位 |
 | **星際遊戲大廳** | `games/index.html` | 獨立互動遊戲入口，支援側邊選單、鍵盤快捷切換與 3D 卡片視差反光 |
-| **積極思考行動卡** | `apps/action-card/index.html` | 收錄 52 張行動指引卡的 3D 翻牌靜態 App，支援今日專屬主牌與反思行動指南 |
+| **積極思考行動卡** | `apps/action-card/index.html` | 課堂共學用 52 張行動指引卡 3D 翻牌 PWA，保留實體書對照頁碼與今日專屬主牌 |
+| **人生智慧行動卡** | `apps/wisdom-card/index.html` | 100 張無版權原創與經典智慧卡 PWA（蒙格思維、老子之道、佛學智慧、積極行動），支援完全離線使用 |
 
 ### 已上線的互動作品
 - **星際遊戲大廳（3 / 6 可遊玩）**
@@ -24,7 +25,10 @@
   - `games/game-04.html` ～ `game-06.html` — 預留獨立遊戲槽位。
 - **積極思考行動卡（Action Guidance Deck｜完全離線 PWA）**
   - 零外部框架依賴、內建正式 `manifest.webmanifest`、離線優先 Service Worker（`sw.js`）與多尺寸 PNG/SVG App 圖示。
-  - 原創星芒羅盤卡背與直排手札紙卡面設計，支援原生一鍵安裝、桌面快捷鍵（`?mode=daily`）、飛航模式離線抽牌與鍵盤 `Enter` / `Space` / `Esc` 操控。
+  - 原創星芒羅盤卡背與直排手札紙卡面設計，支援原生一鍵安裝、桌面快捷鍵（`?mode=daily`）、飛航模式離線抽牌、三段字體大小切換、LINE 瀏覽器開啟提醒與鍵盤 `Enter` / `Space` / `Esc` 操控。
+- **人生智慧行動卡（Life Wisdom Deck｜100 張無版權完全離線 PWA）**
+  - 採用專屬「沉靜墨藍 × 暖銅金」視覺與太極圓融羅盤圖示，收錄 **查理蒙格思維模型（25 張）、老子之道（25 張）、佛學智慧（25 張）、原創積極行動（25 張）** 共 100 張無版權限制卡片。
+  - 移除書本頁碼與繁瑣彈窗，改為滿版置中大字直排、純淨流派標籤、三段字體切換、LINE 內建瀏覽器提醒與獨立離線 Service Worker。
 
 ---
 
@@ -49,12 +53,19 @@ wright0418.github.io/
 │   ├── star-vanguard.js          # 遊戲 01 邏輯
 │   └── game-02.html ~ game-06.html
 ├── apps/                         # 獨立網頁工具 / App 區
-│   └── action-card/              # 積極思考行動卡（完全離線可用 PWA）
-│       ├── index.html            # 主程式（內建 52 張牌庫）
-│       ├── styles.css            # 零依賴本地樣式表
-│       ├── manifest.webmanifest  # 正式靜態 PWA Manifest
+│   ├── action-card/              # 積極思考行動卡（完全離線可用 PWA）
+│   │   ├── index.html            # 主程式（內建 52 張牌庫）
+│   │   ├── styles.css            # 零依賴本地樣式表
+│   │   ├── manifest.webmanifest  # 正式靜態 PWA Manifest
+│   │   ├── sw.js                 # 離線優先 Service Worker
+│   │   └── icons/                # 180 / 192 / 512 / Maskable / SVG 圖示集
+│   └── wisdom-card/              # 人生智慧行動卡（100 張無版權完全離線 PWA）
+│       ├── index.html            # 主程式（沉靜墨藍 × 暖銅金太極羅盤）
+│       ├── cards.js              # 100 張原創與經典智慧牌庫
+│       ├── styles.css            # 零依賴熟齡大字樣式表
+│       ├── manifest.webmanifest  # 獨立靜態 PWA Manifest
 │       ├── sw.js                 # 離線優先 Service Worker
-│       └── icons/                # 180 / 192 / 512 / Maskable / SVG 圖示集
+│       └── icons/                # 太極圓融羅盤多尺寸 PNG / SVG 圖示集
 └── docs/                         # 維護與交接文件
     └── HANDOFF.md
 ```
@@ -107,6 +118,7 @@ npx serve .
 ### 1. 網站與原創程式碼版權
 - **Copyright © 2026 奇峯 (Wright). All Rights Reserved.**
 - 本網站之頁面設計、原創程式碼、互動遊戲與視覺圖示之著作權歸作者 奇峯 (Wright) 所有。歡迎技術交流與學習參考，未經書面授權請勿整站複製、重製或用於任何商業用途。
+- 《人生智慧行動卡》（`apps/wisdom-card/`）收錄之 100 張卡片皆為作者原創撰寫、思維模型概念白話轉譯，或取材自公有領域古典典籍（如先秦《道德經》與傳統佛學智慧），無第三方現代書籍版權爭議，歡迎親友之間安心分享轉發。
 
 ### 2. 《積極思考行動卡》書籍引文出處與非營利聲明
 - 本工具收錄之卡片金句與頁碼整理自 **曾國安 著《讓未來的你 超越 現在的自己一》、《讓未來的你 超越 現在的自己二》**。

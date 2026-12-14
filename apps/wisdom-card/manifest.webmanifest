@@ -1,0 +1,68 @@
+{
+  "id": "./",
+  "name": "人生智慧行動卡",
+  "short_name": "智慧卡",
+  "description": "融合查理蒙格思維模型、老子道家哲學、佛學人生智慧與積極行動的 100 張原創無版權行動指引卡，支援完全離線使用。",
+  "lang": "zh-Hant",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F3EC",
+  "theme_color": "#1B2A41",
+  "categories": ["lifestyle", "productivity", "education"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "今日專屬主牌",
+      "short_name": "今日主牌",
+      "description": "直接開啟今天的專屬智慧主牌",
+      "url": "./index.html?mode=daily",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "隨機抽一張智慧卡",
+      "short_name": "隨機抽牌",
+      "description": "重新洗牌抽取一張人生智慧行動卡",
+      "url": "./index.html",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

@@ -33,12 +33,19 @@ wright0418.github.io/
 │   ├── game-05.html              # 遊戲 05：預備佔位頁
 │   └── game-06.html              # 遊戲 06：預備佔位頁
 ├── apps/                         # 獨立網頁工具 / App 分頁
-│   └── action-card/              # 積極思考行動卡（完全離線可用 PWA）
-│       ├── index.html            # 主頁與 52 張內建牌庫
-│       ├── styles.css            # 零外部 CDN 依賴的本地樣式表
-│       ├── manifest.webmanifest  # 正式靜態 PWA Manifest（含 shortcuts）
-│       ├── sw.js                 # 離線優先 Service Worker（scope: /apps/action-card/）
-│       └── icons/                # icon.svg、icon-192/512、maskable-512、apple-touch-icon
+│   ├── action-card/              # 積極思考行動卡（完全離線可用 PWA）
+│   │   ├── index.html            # 主頁與 52 張內建牌庫
+│   │   ├── styles.css            # 零外部 CDN 依賴的本地樣式表
+│   │   ├── manifest.webmanifest  # 正式靜態 PWA Manifest（含 shortcuts）
+│   │   ├── sw.js                 # 離線優先 Service Worker（scope: /apps/action-card/）
+│   │   └── icons/                # icon.svg、icon-192/512、maskable-512、apple-touch-icon
+│   └── wisdom-card/              # 人生智慧行動卡（100 張無版權完全離線 PWA）
+│       ├── index.html            # 主頁（沉靜墨藍 × 暖銅金、滿版置中大字）
+│       ├── cards.js              # 100 張無版權牌庫（蒙格/老子/佛學/積極行動各 25）
+│       ├── styles.css            # 零 CDN 依賴熟齡大字樣式表
+│       ├── manifest.webmanifest  # 獨立靜態 PWA Manifest（theme: #1B2A41）
+│       ├── sw.js                 # 離線優先 Service Worker（scope: /apps/wisdom-card/）
+│       └── icons/                # 太極圓融羅盤多尺寸圖示集
 └── docs/
     └── HANDOFF.md                # 本維護交接文件
 ```
@@ -68,6 +75,11 @@ wright0418.github.io/
 - **零外部框架依賴**：已完全移除 `cdn.tailwindcss.com` 改用本地靜態 `styles.css`，搭配正式 `manifest.webmanifest`、多尺寸 PNG/SVG 圖示與離線優先 `sw.js`（`scope: ./`）。
 - **離線與更新機制**：`sw.js` 預快取全部 App Shell 資源並獨立快取 Google Fonts；離線時可完整抽牌、查看指南並透過 `localStorage` 保存勾選進度；更新版本時只要遞增 `sw.js` 的 `APP_CACHE` 版本號，前端會自動顯示「立即更新」提示條。
 - **安裝與操控體驗**：支援 `beforeinstallprompt` 原生一鍵安裝、PWA 桌面捷徑（`?mode=daily` 直達今日主牌）、鍵盤 `Enter`/`Space`/`Esc` 操控、矮螢幕適配與 `env(safe-area-inset-bottom)` 安全區。
+
+### D. 人生智慧行動卡（`apps/wisdom-card/`｜100 張無版權完全離線 PWA）
+- **定位與牌庫**：獨立無版權原創分頁，內建 `cards.js` 共 100 張牌（蒙格思維、老子之道、佛學智慧、積極行動各 25 張），完全移除書本頁碼、書名與版權彈窗。
+- **獨立識別與隔離**：採「沉靜墨藍 `#1B2A41` × 暖銅金 `#C8963E`」配色與太極圓融羅盤圖示；`sw.js`（`wisdom-card-shell-v1`）與 `localStorage` 鍵名（`wisdom_card_*`、`wisdom_daily_card_v1_*`）皆與 `action-card` 徹底隔離。
+- **熟齡友善排版**：拿掉左欄後改為頂部流派標籤＋全幅置中直排大字（24px/26px/28px），支援 LINE 瀏覽器提醒與一鍵複製網址。
 
 ---
 

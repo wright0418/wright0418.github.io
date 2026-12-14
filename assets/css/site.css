@@ -488,6 +488,12 @@ main {
   gap: 24px;
 }
 
+.editorial-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
 .editorial-panel {
   background: var(--paper-surface);
   border: 1px solid var(--line-soft);
@@ -557,6 +563,10 @@ main {
   background: linear-gradient(90deg, var(--forest), var(--copper));
 }
 
+.work-card.theme-wisdom::before {
+  background: linear-gradient(90deg, #1b2a41, var(--copper));
+}
+
 .work-card.theme-lab::before {
   background: linear-gradient(90deg, #767c78, var(--copper));
 }
@@ -597,6 +607,17 @@ main {
 .theme-card .work-badge {
   background: var(--copper-soft);
   color: #8a5e1d;
+}
+
+.theme-wisdom .work-badge {
+  background: rgba(27, 42, 65, 0.1);
+  color: #1b2a41;
+}
+
+.tag-ink {
+  background: rgba(27, 42, 65, 0.09);
+  color: #1b2a41;
+  border-color: rgba(27, 42, 65, 0.2);
 }
 
 .work-title {
@@ -865,6 +886,12 @@ main {
 /* ==========================================================================
    響應式設計 (RWD)
    ========================================================================== */
+@media (max-width: 960px) {
+  .editorial-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 860px) {
   .hero-grid,
   .editorial-grid-2,

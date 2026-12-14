@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="融合查理蒙格思維模型、老子道家哲學、佛學人生智慧與積極行動的 100 張原創無版權行動指引卡，支援完全離線使用。" />
+  <meta name="theme-color" content="#1B2A41" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="人生智慧行動卡" />
+  <title>人生智慧行動卡｜蒙格思維 × 老子 × 佛學與日常行動</title>
+
+  <!-- 正式靜態 PWA Manifest 與多平台圖示 -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <!-- 本地離線優先樣式（零外部框架依賴） -->
+  <link rel="stylesheet" href="./styles.css" />
+
+  <!-- Google Fonts（聯網時載入並由 Service Worker 快取供離線使用，未快取時自動退回系統繁中宋體/黑體） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- 頂部導覽列 -->
+  <header class="app-header">
+    <div class="header-top-row">
+      <div class="brand-wrap">
+        <!-- 原創太極圓融羅盤小圖示 -->
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M12 2.5A4.75 4.75 0 0 1 12 12A4.75 4.75 0 0 0 12 21.5A9.5 9.5 0 0 1 12 2.5Z" fill="currentColor" fill-opacity="0.35" />
+            <circle cx="12" cy="7.25" r="1.2" fill="#1B2A41" stroke="none" />
+            <circle cx="12" cy="16.75" r="1.2" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">人生智慧行動卡</h1>
+          <div class="brand-meta">
+            <span>收錄智慧：<span id="deckCountBadge" class="deck-count">100</span> 張</span>
+            <span id="offlineStatusChip" class="offline-chip hidden">離線可用</span>
+          </div>
+        </div>
+      </div>
+
+      <a href="../../index.html" title="返回個人首頁" class="pill-btn">
+        <span aria-hidden="true">←</span>
+        <span>首頁</span>
+      </a>
+    </div>
+
+    <!-- 功能操作列：今日主牌 ＋ 一鍵字體大小切換 -->
+    <div class="header-actions">
+      <button id="dailyModeBtn" type="button" onclick="toggleDailyCard()" title="查看今日專屬智慧主牌" class="pill-btn pill-btn-daily">
+        <span id="dailyDot" class="daily-dot"></span>
+        <span>今日專屬主牌</span>
+      </button>
+      <button id="fontSizeBtn" type="button" onclick="cycleFontSize()" title="切換字體大小" class="pill-btn pill-btn-font">
+        <span id="fontSizeLabel">字體：標準</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- LINE / 內建瀏覽器專屬提醒卡 -->
+  <section id="inAppNotice" class="inapp-notice hidden" role="region" aria-label="瀏覽器開啟提醒">
+    <div class="inapp-notice-card">
+      <div class="inapp-notice-head">
+        <p class="inapp-notice-title">⚠️ 偵測到您正從 LINE（或內建瀏覽器）開啟</p>
+        <button type="button" onclick="dismissInAppNotice()" aria-label="關閉提醒" class="drawer-close-btn">✕</button>
+      </div>
+      <p class="inapp-notice-body">
+        LINE 內建瀏覽器無法直接安裝到手機桌面！請先點畫面右下角（或右上角）<strong>「⋯」/「分享」</strong> → 選擇<strong>「使用預設瀏覽器開啟」</strong>（Safari 或 Chrome），才能加入主畫面離線使用。
+      </p>
+      <div class="inapp-notice-actions">
+        <button type="button" onclick="copyAppUrl()" class="inapp-btn inapp-btn-primary">複製網址</button>
+        <button type="button" onclick="openPwaHelpModal()" class="inapp-btn inapp-btn-secondary">看詳細步驟</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 中央主舞台：3D 翻卡互動區 -->
+  <main class="app-stage">
+
+    <!-- 狀態提示膠囊 -->
+    <div id="statusBanner" class="status-banner">
+      靜下心想著眼前的課題，點擊卡片翻開今日智慧
+    </div>
+
+    <!-- 卡片比例容器 -->
+    <div id="cardWrapper" role="button" tabindex="0" aria-label="點擊或按 Enter 翻開人生智慧行動卡" class="card-wrapper" onclick="handleCardClick()">
+      <div id="cardInner" class="card-inner">
+
+        <!-- ================= 蓋牌面 (原創太極圓融羅盤) ================= -->
+        <div class="card-face card-back-surface">
+          <div class="card-back-frame">
+
+            <!-- 四角幾何點綴 -->
+            <span class="corner-mark corner-tl"></span>
+            <span class="corner-mark corner-tr"></span>
+            <span class="corner-mark corner-bl"></span>
+            <span class="corner-mark corner-br"></span>
+
+            <!-- 上方：太極圓融羅盤 SVG -->
+            <div class="compass-box">
+              <svg viewBox="0 0 200 200" class="compass-svg" aria-hidden="true">
+                <defs>
+                  <linearGradient id="wisdomGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#F5E7C8" />
+                    <stop offset="50%" stop-color="#C8963E" />
+                    <stop offset="100%" stop-color="#9E732B" />
+                  </linearGradient>
+                </defs>
+                <!-- 天圓地方同心外框 -->
+                <circle cx="100" cy="100" r="82" fill="none" stroke="url(#wisdomGold)" stroke-width="1.2" stroke-dasharray="3 5" />
+                <circle cx="100" cy="100" r="69" fill="none" stroke="url(#wisdomGold)" stroke-width="1.6" />
+                <rect x="52" y="52" width="96" height="96" rx="6" fill="none" stroke="url(#wisdomGold)" stroke-width="1" opacity="0.42" transform="rotate(45 100 100)" />
+
+                <!-- 太極圓融曲線 -->
+                <circle cx="100" cy="100" r="44" fill="none" stroke="url(#wisdomGold)" stroke-width="1.6" />
+                <path d="M100 56 A22 22 0 0 1 100 100 A22 22 0 0 0 100 144 A44 44 0 0 1 100 56 Z" fill="url(#wisdomGold)" opacity="0.92" />
+                <circle cx="100" cy="78" r="5.5" fill="#1B2A41" />
+                <circle cx="100" cy="122" r="5.5" fill="url(#wisdomGold)" />
+
+                <!-- 四向微星 -->
+                <path d="M100 22 L103 34 L100 39 L97 34 Z" fill="url(#wisdomGold)" />
+                <path d="M100 178 L103 166 L100 161 L97 166 Z" fill="url(#wisdomGold)" />
+                <path d="M22 100 L34 97 L39 100 L34 103 Z" fill="url(#wisdomGold)" />
+                <path d="M178 100 L166 97 L161 100 L166 103 Z" fill="url(#wisdomGold)" />
+              </svg>
+            </div>
+
+            <!-- 中間：標題排版 -->
+            <div class="card-back-copy">
+              <p class="card-back-kicker">LIFE WISDOM DECK</p>
+              <h2 class="card-back-title">人生智慧行動卡</h2>
+              <div class="card-back-rule"></div>
+              <p class="card-back-hint">點擊卡片翻開今日智慧</p>
+            </div>
+
+            <!-- 下方：極簡印記 -->
+            <div class="card-back-seal">
+              <span>✦</span>
+              <span>覺察當下・思維致遠</span>
+              <span>✦</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ================= 翻開面 (無頁碼書名・滿版置中大字) ================= -->
+        <div class="card-face card-revealed card-front-surface">
+          <div class="card-front-frame">
+
+            <!-- 頂部：智慧流派標籤 -->
+            <div class="card-front-head">
+              <span class="head-line" aria-hidden="true"></span>
+              <span class="card-tradition-pill">
+                <span class="star" aria-hidden="true">✦</span>
+                <span id="cardTradition">蒙格思維</span>
+              </span>
+              <span class="head-line" aria-hidden="true"></span>
+            </div>
+
+            <!-- 中央主視覺：直排放大金句置中 -->
+            <div class="card-front-body-centered">
+              <p id="cardQuote" class="vertical-quote">
+                反過來想，總是反過來想，先避開失敗，成功自然會來。
+              </p>
+            </div>
+
+            <!-- 底部提示 -->
+            <div class="card-front-foot">
+              <span>點擊卡片或下方按鈕查看智慧指南</span>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- 底部操作按鈕區 -->
+  <footer class="app-footer">
+    <div id="preFlipControls" class="controls-stack">
+      <button type="button" onclick="flipCardToBack()" class="btn-primary-full">
+        翻開這張智慧卡
+      </button>
+    </div>
+
+    <div id="postFlipControls" class="controls-stack hidden">
+      <button type="button" onclick="openGuideDrawer()" class="btn-primary-full">
+        <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span>查看智慧指南（日常練習）</span>
+      </button>
+
+      <div class="secondary-grid">
+        <button type="button" onclick="drawNewCard()" class="btn-secondary-card">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>再抽一張</span>
+        </button>
+
+        <button type="button" onclick="shareCurrentCard()" class="btn-secondary-card">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+          <span>複製分享金句</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- PWA 一鍵安裝與離線使用教學列 -->
+    <div id="pwaBar" class="pwa-bar">
+      <button id="nativeInstallBtn" type="button" onclick="triggerNativeInstall()" class="btn-install-native hidden">
+        <span>安裝到桌面（支援離線）</span>
+      </button>
+      <button type="button" onclick="openPwaHelpModal()" class="pwa-help-link">
+        如何加到手機桌面離線使用？
+      </button>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 彈窗 1：智慧指南小章節抽屜（頂部僅顯示流派標籤，介面純淨）               -->
+  <!-- ===================================================================== -->
+  <div id="guideDrawer" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="drawerChapterTitle">
+    <div class="modal-backdrop" onclick="closeGuideDrawer()"></div>
+    <div class="drawer-sheet animate-draw">
+
+      <!-- 抽屜頂部標題列：僅流派標籤 + 字體切換 + 關閉 -->
+      <div class="drawer-header">
+        <span id="drawerTraditionBadge" class="drawer-tradition-badge">蒙格思維</span>
+        <div class="drawer-head-tools">
+          <button type="button" onclick="cycleFontSize()" class="drawer-font-btn" aria-label="切換字體大小">
+            <span id="drawerFontLabel">字：標準</span>
+          </button>
+          <button type="button" onclick="closeGuideDrawer()" aria-label="關閉智慧指南" class="drawer-close-btn">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- 抽屜可捲動內文區 -->
+      <div class="drawer-body">
+
+        <!-- 小章節標題與金句回顧 -->
+        <div class="drawer-section">
+          <p class="drawer-kicker">WISDOM INSIGHT｜今日智慧解析</p>
+          <h3 id="drawerChapterTitle" class="drawer-chapter-title">
+            逆向思考：先畫出絕對不能踩的紅線
+          </h3>
+          <div class="drawer-quote-box">
+            「<span id="drawerQuote"></span>」
+          </div>
+        </div>
+
+        <!-- 核心心法解析 -->
+        <div class="drawer-section">
+          <h4 class="drawer-subheading">
+            <span class="star">✦</span> 核心思維與生活體悟
+          </h4>
+          <p id="drawerInsight" class="drawer-insight"></p>
+        </div>
+
+        <!-- 今日可執行的 3 個微行動 -->
+        <div class="drawer-section">
+          <div class="drawer-heading-row">
+            <h4 class="drawer-subheading">
+              <span class="star">✦</span> 推薦做法（點擊可勾選完成）
+            </h4>
+            <span id="actionProgressText" class="action-progress">0 / 3 已完成</span>
+          </div>
+          <div id="drawerActionsList" class="actions-list">
+            <!-- JS 動態生成微行動項目 -->
+          </div>
+        </div>
+
+        <!-- 自我反思提問 -->
+        <div class="reflection-box">
+          <p class="reflection-label">
+            <span>💭</span> 靜心反思提問
+          </p>
+          <p id="drawerReflection" class="reflection-text"></p>
+        </div>
+      </div>
+
+      <!-- 抽屜底部操作列 -->
+      <div class="drawer-footer">
+        <button type="button" onclick="shareCurrentCard()" class="drawer-btn-secondary">
+          複製分享內容
+        </button>
+        <button type="button" onclick="closeGuideDrawer()" class="drawer-btn-primary">
+          開始實踐
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 彈窗 2：PWA 手機安裝教學（含 LINE 重要提醒）                           -->
+  <!-- ===================================================================== -->
+  <div id="pwaHelpModal" class="modal-overlay modal-overlay-center hidden" role="dialog" aria-modal="true" aria-labelledby="pwaHelpTitle">
+    <div class="modal-backdrop" onclick="closePwaHelpModal()"></div>
+    <div class="help-dialog">
+      <div class="help-dialog-head">
+        <h3 id="pwaHelpTitle">加到桌面當離線 App 使用 (PWA)</h3>
+        <button type="button" onclick="closePwaHelpModal()" aria-label="關閉教學" class="drawer-close-btn">✕</button>
+      </div>
+      <div class="help-dialog-body">
+        <div class="help-line-callout">
+          <div class="help-line-callout-title">⚠️ 從 LINE 點開連結請先做這一步！</div>
+          <p><strong>LINE 內建瀏覽器無法安裝 App</strong>，請先點擊 LINE 畫面右下角（或右上角）的「⋯」或「分享」圖示 → 選擇<strong>「使用預設瀏覽器開啟」</strong>（iPhone 會開 Safari、Android 會開 Chrome），再進行以下安裝步驟。</p>
+          <button type="button" onclick="copyAppUrl()" class="inapp-btn inapp-btn-secondary">點此複製網址（貼到 Safari / Chrome 開啟）</button>
+        </div>
+        <p><strong>第一步：確認已用 Safari 或 Chrome 開啟</strong></p>
+        <p><strong>iPhone / iPad (Safari)：</strong><br/>點擊瀏覽器底部的「分享」圖示（方框向上箭頭）→ 往下滑選擇<strong>「加入主畫面」</strong>→ 點右上角「新增」，即可全螢幕開啟。</p>
+        <p><strong>Android (Chrome)：</strong><br/>點擊瀏覽器右上角「⋮」選單 → 選擇<strong>「加到主畫面」</strong>或<strong>「安裝應用程式」</strong>即可。</p>
+        <div class="help-offline-note">
+          ✦ 本 App 已內建離線快取與完整 100 張原創智慧牌庫，開啟過一次後即使在飛航模式或無網路環境下也能完整抽牌與勾選實踐紀錄。
+        </div>
+      </div>
+      <button type="button" onclick="closePwaHelpModal()" class="drawer-btn-primary">
+        我知道了
+      </button>
+    </div>
+  </div>
+
+  <!-- Service Worker 新版本更新提示條 -->
+  <div id="swUpdateBanner" class="update-banner hidden" role="status" aria-live="polite">
+    <span>智慧卡有新版本可用</span>
+    <button type="button" onclick="applyServiceWorkerUpdate()">立即更新</button>
+  </div>
+
+  <!-- 輕量級訊息提示框 -->
+  <div id="toastMsg" class="toast-msg" role="status" aria-live="polite">
+    提示訊息
+  </div>
+
+  <!-- 載入 100 張無版權智慧牌庫 -->
+  <script src="./cards.js"></script>
+  <script>
+    // =========================================================================
+    // 1. 狀態與設定管理
+    // =========================================================================
+    let cardsDeck = [];
+    let currentCard = null;
+    let isFlipped = false;
+    let isDailyMode = false;
+    let checkedActionsState = {};
+    let deferredInstallPrompt = null;
+    let waitingServiceWorker = null;
+    let shouldReloadOnControllerChange = false;
+
+    const FONT_SIZES = [
+      { key: 'normal', label: '標準', shortLabel: '標準' },
+      { key: 'large', label: '大字', shortLabel: '大' },
+      { key: 'xlarge', label: '特大', shortLabel: '特大' }
+    ];
+    let currentFontIndex = 0;
+
+    // =========================================================================
+    // 2. 初始化、字體切換、LINE 偵測、離線 Service Worker 與 PWA 安裝
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initFontSize();
+      loadCheckedState();
+      initDeck();
+      detectInAppBrowser();
+      setupNetworkStatus();
+      setupInstallPrompt();
+      registerServiceWorker();
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'daily') {
+        toggleDailyCard();
+      } else {
+        pickInitialCard();
+      }
+    });
+
+    function applyFontSize(index, notify = false) {
+      currentFontIndex = index % FONT_SIZES.length;
+      const item = FONT_SIZES[currentFontIndex];
+      document.documentElement.setAttribute('data-font-size', item.key);
+      const headerLabel = document.getElementById('fontSizeLabel');
+      const drawerLabel = document.getElementById('drawerFontLabel');
+      if (headerLabel) headerLabel.textContent = `字體：${item.label}`;
+      if (drawerLabel) drawerLabel.textContent = `字：${item.shortLabel}`;
+      try {
+        localStorage.setItem('wisdom_card_font_size_v1', item.key);
+      } catch (e) {}
+      if (notify) {
+        showToast(`已切換為「${item.label}」字體`);
+      }
+    }
+
+    function initFontSize() {
+      let savedKey = 'normal';
+      try {
+        savedKey = localStorage.getItem('wisdom_card_font_size_v1') || 'normal';
+      } catch (e) {}
+      const idx = FONT_SIZES.findIndex((f) => f.key === savedKey);
+      applyFontSize(idx >= 0 ? idx : 0, false);
+    }
+
+    function cycleFontSize() {
+      applyFontSize(currentFontIndex + 1, true);
+    }
+
+    function detectInAppBrowser() {
+      const ua = navigator.userAgent || '';
+      const isInApp = /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(ua);
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (isInApp && !isStandalone) {
+        const notice = document.getElementById('inAppNotice');
+        if (notice) notice.classList.remove('hidden');
+      }
+    }
+
+    function dismissInAppNotice() {
+      const notice = document.getElementById('inAppNotice');
+      if (notice) notice.classList.add('hidden');
+    }
+
+    async function copyAppUrl() {
+      const cleanUrl = window.location.origin + window.location.pathname;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(cleanUrl);
+          showToast('已複製網址！請貼到 Safari 或 Chrome 開啟');
+          return;
+        }
+      } catch (e) {}
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = cleanUrl;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製網址！請貼到 Safari 或 Chrome 開啟');
+      } catch (e) {
+        showToast('複製失敗，請長按網址列手動複製');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function loadCheckedState() {
+      try {
+        const saved = localStorage.getItem('wisdom_card_checked_v1');
+        if (saved) checkedActionsState = JSON.parse(saved);
+      } catch (e) {
+        checkedActionsState = {};
+      }
+    }
+
+    function saveCheckedState() {
+      try {
+        localStorage.setItem('wisdom_card_checked_v1', JSON.stringify(checkedActionsState));
+      } catch (e) {}
+    }
+
+    function getLocalDateString() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function updateOfflineChip(state) {
+      const chip = document.getElementById('offlineStatusChip');
+      if (!chip) return;
+      if (state === 'offline') {
+        chip.textContent = '離線模式';
+        chip.classList.remove('hidden');
+        chip.classList.add('is-offline');
+      } else if (state === 'ready') {
+        chip.textContent = '離線就緒';
+        chip.classList.remove('hidden', 'is-offline');
+      }
+    }
+
+    function setupNetworkStatus() {
+      if (!navigator.onLine) {
+        updateOfflineChip('offline');
+      }
+      window.addEventListener('offline', () => {
+        updateOfflineChip('offline');
+        showToast(`已切換至離線模式，全部 ${cardsDeck.length} 張智慧卡皆可正常使用`);
+      });
+      window.addEventListener('online', () => {
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          updateOfflineChip('ready');
+        }
+        showToast('網路已恢復連線');
+      });
+    }
+
+    function setupInstallPrompt() {
+      const installBtn = document.getElementById('nativeInstallBtn');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installBtn) installBtn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (installBtn) installBtn.classList.add('hidden');
+        showToast('已成功安裝「人生智慧行動卡」到桌面！');
+      });
+    }
+
+    async function triggerNativeInstall() {
+      if (!deferredInstallPrompt) {
+        openPwaHelpModal();
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      try {
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('正在安裝智慧卡 App...');
+        }
+      } catch (e) {}
+      deferredInstallPrompt = null;
+      const installBtn = document.getElementById('nativeInstallBtn');
+      if (installBtn) installBtn.classList.add('hidden');
+    }
+
+    function showUpdateBanner(worker) {
+      waitingServiceWorker = worker;
+      const banner = document.getElementById('swUpdateBanner');
+      if (banner) banner.classList.remove('hidden');
+    }
+
+    function applyServiceWorkerUpdate() {
+      if (waitingServiceWorker) {
+        shouldReloadOnControllerChange = true;
+        waitingServiceWorker.postMessage({ type: 'SKIP_WAITING' });
+      }
+    }
+
+    function registerServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+        return;
+      }
+
+      let reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!shouldReloadOnControllerChange || reloading) return;
+        reloading = true;
+        window.location.reload();
+      });
+
+      window.addEventListener('load', async () => {
+        try {
+          const registration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+
+          if (registration.waiting) {
+            showUpdateBanner(registration.waiting);
+          }
+
+          if (navigator.serviceWorker.controller || registration.active) {
+            updateOfflineChip(navigator.onLine ? 'ready' : 'offline');
+          }
+
+          registration.addEventListener('updatefound', () => {
+            const newWorker = registration.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed') {
+                if (navigator.serviceWorker.controller) {
+                  showUpdateBanner(newWorker);
+                } else {
+                  updateOfflineChip(navigator.onLine ? 'ready' : 'offline');
+                  showToast('離線快取完成，日後沒網路也能使用 ✨');
+                }
+              }
+            });
+          });
+        } catch (err) {}
+      });
+    }
+
+    function initDeck() {
+      const source = typeof WISDOM_CARDS !== 'undefined' && Array.isArray(WISDOM_CARDS) ? WISDOM_CARDS : [];
+      const uniqueMap = new Map();
+      source.forEach((card) => {
+        if (!uniqueMap.has(card.id)) {
+          uniqueMap.set(card.id, card);
+        }
+      });
+      cardsDeck = Array.from(uniqueMap.values());
+      document.getElementById('deckCountBadge').textContent = cardsDeck.length;
+    }
+
+    // =========================================================================
+    // 3. 抽卡與翻牌核心邏輯
+    // =========================================================================
+    function pickInitialCard() {
+      if (!cardsDeck.length) return;
+      const idx = Math.floor(Math.random() * cardsDeck.length);
+      currentCard = cardsDeck[idx];
+      renderCardData(currentCard);
+    }
+
+    function renderCardData(card) {
+      if (!card) return;
+      const traditionText = card.tradition || '人生智慧';
+      document.getElementById('cardTradition').textContent = traditionText;
+      document.getElementById('cardQuote').textContent = card.quote || '';
+
+      // 同步更新智慧指南抽屜內容（頂部僅顯示流派標籤）
+      document.getElementById('drawerTraditionBadge').textContent = traditionText;
+      document.getElementById('drawerChapterTitle').textContent = card.chapterTitle || '今日智慧解析';
+      document.getElementById('drawerQuote').textContent = (card.quote || '').replace(/\n/g, '');
+      document.getElementById('drawerInsight').textContent = card.insight || '';
+      document.getElementById('drawerReflection').textContent = card.reflection || '';
+
+      const actionsContainer = document.getElementById('drawerActionsList');
+      actionsContainer.innerHTML = '';
+      const actions = Array.isArray(card.actions) ? card.actions : [];
+      let completedCount = 0;
+
+      actions.forEach((actionText, i) => {
+        const key = `${card.id}_${i}`;
+        const isChecked = !!checkedActionsState[key];
+        if (isChecked) completedCount++;
+
+        const item = document.createElement('label');
+        item.className = isChecked ? 'action-item is-checked' : 'action-item';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'action-checkbox';
+        checkbox.checked = isChecked;
+        checkbox.addEventListener('change', () => toggleActionCheck(key));
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'action-text';
+        textSpan.textContent = actionText;
+
+        item.appendChild(checkbox);
+        item.appendChild(textSpan);
+        actionsContainer.appendChild(item);
+      });
+
+      document.getElementById('actionProgressText').textContent = `${completedCount} / ${actions.length} 已完成`;
+    }
+
+    function toggleActionCheck(key) {
+      checkedActionsState[key] = !checkedActionsState[key];
+      saveCheckedState();
+      renderCardData(currentCard);
+      if (checkedActionsState[key]) {
+        showToast('太棒了！已記錄這項生活實踐 ✨');
+      }
+    }
+
+    function handleCardClick() {
+      if (!isFlipped) {
+        flipCardToBack();
+      } else {
+        openGuideDrawer();
+      }
+    }
+
+    function flipCardToBack() {
+      isFlipped = true;
+      document.getElementById('cardInner').classList.add('is-flipped');
+      document.getElementById('preFlipControls').classList.add('hidden');
+      document.getElementById('postFlipControls').classList.remove('hidden');
+      document.getElementById('statusBanner').textContent = isDailyMode
+        ? '這是你今天的專屬智慧主牌，點擊卡片可看詳細指南'
+        : '智慧已揭曉！點擊卡片或下方按鈕查看生活練習';
+    }
+
+    function drawNewCard() {
+      if (!cardsDeck.length) return;
+      isDailyMode = false;
+      updateDailyButtonUI();
+
+      isFlipped = false;
+      document.getElementById('cardInner').classList.remove('is-flipped');
+      document.getElementById('postFlipControls').classList.add('hidden');
+      document.getElementById('preFlipControls').classList.remove('hidden');
+      document.getElementById('statusBanner').textContent = '重新洗牌中... 點擊卡片翻開新智慧';
+
+      const wrapper = document.getElementById('cardWrapper');
+      wrapper.classList.remove('animate-draw');
+      void wrapper.offsetWidth;
+      wrapper.classList.add('animate-draw');
+
+      setTimeout(() => {
+        let nextIdx = Math.floor(Math.random() * cardsDeck.length);
+        if (cardsDeck.length > 1 && currentCard) {
+          let safety = 0;
+          while (cardsDeck[nextIdx].id === currentCard.id && safety < 15) {
+            nextIdx = Math.floor(Math.random() * cardsDeck.length);
+            safety++;
+          }
+        }
+        currentCard = cardsDeck[nextIdx];
+        renderCardData(currentCard);
+      }, 220);
+    }
+
+    function toggleDailyCard() {
+      if (!cardsDeck.length) return;
+      isDailyMode = true;
+      updateDailyButtonUI();
+
+      const todayStr = getLocalDateString();
+      const storageKey = `wisdom_daily_card_v1_${todayStr}`;
+      let savedId = null;
+      try {
+        savedId = localStorage.getItem(storageKey);
+      } catch (e) {}
+
+      let foundIdx = cardsDeck.findIndex((c) => String(c.id) === String(savedId));
+      if (foundIdx === -1) {
+        foundIdx = Math.floor(Math.random() * cardsDeck.length);
+        try {
+          localStorage.setItem(storageKey, cardsDeck[foundIdx].id);
+        } catch (e) {}
+      }
+
+      currentCard = cardsDeck[foundIdx];
+      renderCardData(currentCard);
+
+      const wrapper = document.getElementById('cardWrapper');
+      wrapper.classList.remove('animate-draw');
+      void wrapper.offsetWidth;
+      wrapper.classList.add('animate-draw');
+
+      if (!isFlipped) {
+        flipCardToBack();
+      }
+      showToast(`已載入 ${todayStr} 今日智慧主牌`);
+    }
+
+    function updateDailyButtonUI() {
+      const btn = document.getElementById('dailyModeBtn');
+      const dot = document.getElementById('dailyDot');
+      if (isDailyMode) {
+        btn.classList.add('is-active');
+        dot.classList.add('is-pulsing');
+      } else {
+        btn.classList.remove('is-active');
+        dot.classList.remove('is-pulsing');
+      }
+    }
+
+    // =========================================================================
+    // 4. 智慧指南抽屜開關與純淨分享功能
+    // =========================================================================
+    function openGuideDrawer() {
+      const drawer = document.getElementById('guideDrawer');
+      if (!drawer) return;
+      drawer.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeGuideDrawer() {
+      const drawer = document.getElementById('guideDrawer');
+      if (!drawer) return;
+      drawer.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeGuideDrawer();
+        closePwaHelpModal();
+        return;
+      }
+      const isModalOpen =
+        !document.getElementById('guideDrawer')?.classList.contains('hidden') ||
+        !document.getElementById('pwaHelpModal')?.classList.contains('hidden');
+      if (!isModalOpen && (e.key === 'Enter' || e.key === ' ') && document.activeElement === document.getElementById('cardWrapper')) {
+        e.preventDefault();
+        handleCardClick();
+      }
+    });
+
+    async function shareCurrentCard() {
+      if (!currentCard) return;
+      const cleanQuote = currentCard.quote.replace(/\n/g, '');
+      const shareText = `【人生智慧行動卡｜${currentCard.tradition}】\n「${cleanQuote}」\n\n✦ ${currentCard.chapterTitle}\n${currentCard.insight}\n\n💭 ${currentCard.reflection}`;
+
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(shareText);
+          showToast('已複製智慧金句與生活指南，歡迎分享給親友！');
+          return;
+        }
+      } catch (err) {}
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = shareText;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製智慧金句與生活指南，歡迎分享給親友！');
+      } catch (err) {
+        showToast('複製失敗，請手動選取文字');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    // =========================================================================
+    // 5. PWA 安裝教學與輕量級訊息框
+    // =========================================================================
+    function openPwaHelpModal() {
+      document.getElementById('pwaHelpModal').classList.remove('hidden');
+    }
+
+    function closePwaHelpModal() {
+      document.getElementById('pwaHelpModal').classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toastMsg');
+      toast.textContent = msg;
+      toast.classList.add('is-visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('is-visible');
+      }, 2400);
+    }
+  </script>
+</body>
+</html>
