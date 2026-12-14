@@ -2,29 +2,1630 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>預備遊戲 04 // COMING SOON</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>上善若水：一筆順勢 // FLOW WITH WATER</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="portal.css" />
+  <style>
+    :root {
+      --bg-paper: #f6f4ee;
+      --bg-celadon: #e9f2f2;
+      --ink-deep: #15313c;
+      --ink-muted: #546e7a;
+      --jade: #0d9488;
+      --jade-bright: #14b8a6;
+      --azure: #0284c7;
+      --gold: #d97706;
+      --gold-bright: #f59e0b;
+      --surface: rgba(255, 255, 255, 0.88);
+      --border: rgba(21, 49, 60, 0.12);
+      --shadow: 0 12px 32px rgba(21, 49, 60, 0.09);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(160deg, var(--bg-paper) 0%, var(--bg-celadon) 100%);
+      color: var(--ink-deep);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+
+    /* 頂部控制列 */
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px 10px;
+      box-shadow: 0 4px 14px rgba(21, 49, 60, 0.05);
+      flex-shrink: 0;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink-deep);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.active {
+      background: #e0f2fe;
+      border-color: var(--azure);
+      color: #0369a1;
+    }
+
+    .level-pill {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .level-num {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--jade);
+      line-height: 1.1;
+    }
+
+    .level-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink-deep);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    /* 狀態進度列：墨量 + 入池水位 + 水平儀 */
+    .hud-meters {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 12px;
+      flex-shrink: 0;
+    }
+
+    .meter-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(21, 49, 60, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.12s ease;
+    }
+
+    .meter-fill.ink {
+      background: linear-gradient(90deg, #1e293b, #334155);
+    }
+
+    .meter-fill.ink.low {
+      background: linear-gradient(90deg, #dc2626, #f59e0b);
+    }
+
+    .meter-fill.water {
+      background: linear-gradient(90deg, var(--jade), #38bdf8);
+    }
+
+    .compass-chip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(2, 132, 199, 0.08);
+      border: 1px solid rgba(2, 132, 199, 0.2);
+      font-size: 11px;
+      font-weight: 700;
+      color: #0369a1;
+      white-space: nowrap;
+    }
+
+    .compass-dot-track {
+      width: 28px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(21, 49, 60, 0.12);
+      position: relative;
+    }
+
+    .compass-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--azure);
+      position: absolute;
+      top: 0;
+      left: 10px;
+      transition: transform 0.06s linear;
+    }
+
+    /* 中央畫布區 */
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 25%, #ffffff 0%, #f1f7f6 70%, #e4efef 100%);
+      border: 1.5px solid rgba(21, 49, 60, 0.14);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    canvas#game-canvas {
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .stage-hint-pill {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-deep);
+      max-width: 92%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      box-shadow: 0 2px 10px rgba(21, 49, 60, 0.06);
+    }
+
+    .stuck-toast {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      opacity: 0;
+      background: rgba(21, 49, 60, 0.92);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .stuck-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 底部單手操作列 */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tilt-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .tilt-slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--azure);
+      height: 24px;
+      cursor: pointer;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .act-btn {
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink-deep);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(21, 49, 60, 0.05);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .act-btn:active {
+      transform: scale(0.96);
+    }
+
+    .act-btn.primary {
+      background: linear-gradient(135deg, var(--jade), #0f766e);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    /* 彈窗遮罩（選關 & 通關哲理） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 35, 45, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(15, 35, 45, 0.25);
+      border: 1px solid var(--border);
+      text-align: center;
+      max-height: 86dvh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--ink-deep);
+    }
+
+    .stars-row {
+      font-size: 28px;
+      letter-spacing: 4px;
+      margin: 8px 0;
+      color: var(--gold-bright);
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin: 8px 0 12px;
+    }
+
+    .badge-chip {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+    }
+
+    .quote-box {
+      background: #f4f9f8;
+      border-left: 4px solid var(--jade);
+      border-radius: 10px;
+      padding: 12px 14px;
+      text-align: left;
+      margin: 12px 0 16px;
+    }
+
+    .quote-text {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink-deep);
+      line-height: 1.55;
+      margin: 0 0 4px;
+    }
+
+    .quote-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+      text-align: left;
+    }
+
+    .lvl-item {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .lvl-item.current {
+      border-color: var(--jade);
+      background: #ecfdf5;
+    }
+
+    .lvl-item-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--jade);
+    }
+
+    .lvl-item-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-deep);
+    }
+
+    .lvl-item-stars {
+      font-size: 12px;
+      color: var(--gold-bright);
+    }
+
+    @media (max-width: 380px) {
+      .icon-btn .btn-label {
+        display: none;
+      }
+      .hud-meters {
+        gap: 6px;
+        padding: 5px 8px;
+      }
+    }
+  </style>
 </head>
 <body>
-  <div class="bg-grid"></div>
-  <div class="scanlines"></div>
+  <div class="app-shell">
+    <!-- 頂部控制列 -->
+    <header class="hud-top">
+      <div class="hud-left">
+        <a href="index.html" class="icon-btn" title="返回遊戲大廳">←<span class="btn-label"> 大廳</span></a>
+        <div class="level-pill" id="btn-open-levels" style="cursor:pointer" title="點擊選擇關卡">
+          <span class="level-num" id="hud-lvl-num">LEVEL 01 / 10 ▾</span>
+          <span class="level-name" id="hud-lvl-name">初見・順勢而下</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <button id="btn-gyro" class="icon-btn" type="button" title="手機陀螺儀感應地勢">🧭 <span class="btn-label">感應</span></button>
+        <button id="btn-sound" class="icon-btn active" type="button" title="五聲音階音效">🔊</button>
+        <button id="btn-levels" class="icon-btn" type="button" title="選擇關卡">☰</button>
+      </div>
+    </header>
 
-  <main class="placeholder-wrapper">
-    <section class="placeholder-card">
-      <div class="placeholder-icon">👾</div>
-      <div class="placeholder-badge font-tech">GAME 04 // COMING SOON</div>
-      <h1 class="placeholder-title">預備遊戲 04</h1>
-      <p class="placeholder-desc">
-        此遊戲目前尚未決定主題與內容。<br />
-        未來開發完成後，將直接於 <code>games/game-04.html</code> 獨立管理與上線！
-      </p>
-      <a href="index.html" class="btn-back">← 返回遊戲大廳</a>
+    <!-- 筆墨、水位與地勢水平儀 -->
+    <section class="hud-meters">
+      <div class="meter-box">
+        <div class="meter-label">
+          <span>筆墨餘量</span>
+          <span id="ink-pct">100%</span>
+        </div>
+        <div class="meter-track">
+          <div id="ink-bar" class="meter-fill ink" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <div class="meter-box">
+        <div class="meter-label">
+          <span>蓮池蓄水</span>
+          <span id="water-pct">0 / 25</span>
+        </div>
+        <div class="meter-track">
+          <div id="water-bar" class="meter-fill water" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="compass-chip" title="目前重力偏角">
+        <div class="compass-dot-track">
+          <div id="compass-dot" class="compass-dot"></div>
+        </div>
+        <span id="tilt-deg">0°</span>
+      </div>
     </section>
-  </main>
+
+    <!-- 遊戲主畫布 -->
+    <main class="stage-wrap" id="stage-wrap">
+      <div class="stage-hint-pill" id="stage-hint">用手指在畫面上畫一道斜弧，引導水流匯入蓮池</div>
+      <canvas id="game-canvas"></canvas>
+      <div class="stuck-toast" id="stuck-toast">水勢受阻，可輕點「重畫」或微調地勢再試</div>
+    </main>
+
+    <!-- 底部單手操作與地勢微調 -->
+    <footer class="hud-bottom">
+      <div class="tilt-slider-row">
+        <span>地勢微調</span>
+        <input id="tilt-slider" type="range" min="-28" max="28" step="1" value="0" aria-label="地勢微調傾角" />
+        <button id="btn-tilt-reset" class="icon-btn" type="button" style="min-height:28px;padding:0 8px;font-size:11px;">歸平</button>
+      </div>
+      <div class="action-row">
+        <button id="btn-undo" class="act-btn" type="button">↩ 撤銷一筆</button>
+        <button id="btn-clear" class="act-btn" type="button">🗑 清零重畫</button>
+        <button id="btn-reset-flow" class="act-btn primary" type="button">💧 重新引流</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 通關哲理彈窗 -->
+  <div id="win-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="win-sub" style="font-size:12px;font-weight:800;color:var(--jade);letter-spacing:0.08em;">STAGE CLEAR</div>
+      <h2 class="modal-title" id="win-title">水到渠成</h2>
+      <div class="stars-row" id="win-stars">★★★</div>
+      <div class="badges-row" id="win-badges"></div>
+      <div class="quote-box">
+        <p class="quote-text" id="win-quote">「上善若水，水善利萬物而不爭。」</p>
+        <p class="quote-sub" id="win-quote-note">《道德經》・順應自然，少即是多</p>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-win-replay" class="act-btn" type="button">再精簡一次</button>
+        <button id="btn-win-next" class="act-btn primary" type="button">下一關 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 關卡選擇彈窗 -->
+  <div id="levels-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 class="modal-title">選擇關卡（共 10 關）</h2>
+      <p style="margin:0;font-size:12px;color:var(--ink-muted);" id="levels-summary">已集得道心：0 / 30 ★</p>
+      <div class="level-grid" id="level-grid"></div>
+      <button id="btn-close-levels" class="act-btn primary" type="button" style="width:100%;">返回遊戲</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const LOGICAL_W = 420;
+      const LOGICAL_H = 680;
+      const STORAGE_KEY = 'wisdom_water_v1_progress';
+      const GRAVITY = 460;
+      const DROP_RADIUS = 5.2;
+      const INK_HALF_THICK = 4.5;
+      const MAX_DROPS = 180;
+      const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+
+      // 10 道由淺入深漸進關卡
+      const LEVELS = [
+        {
+          id: 1,
+          name: '初見・順勢而下',
+          hint: '用手指在畫面上畫一道斜弧，引導水流匯入蓮池',
+          quote: '「上善若水，水善利萬物而不爭。」',
+          note: '《道德經》第八章 — 順勢引流，不強求便能匯聚成池',
+          inkBudget: 380,
+          emitters: [{ x: 105, y: 80, vx: 0, vy: 40 }],
+          pool: { x: 310, y: 570, r: 38, target: 25 },
+          stones: [],
+          leaves: [],
+          vortexes: []
+        },
+        {
+          id: 2,
+          name: '繞石・曲水流觴',
+          hint: '中央有頑石阻路，畫出一道圓潤弧線繞開它',
+          quote: '「天下莫柔弱於水，而攻堅強者莫之能勝。」',
+          note: '《道德經》第七十八章 — 遇阻則繞，以柔克剛',
+          inkBudget: 380,
+          emitters: [{ x: 210, y: 78, vx: 0, vy: 35 }],
+          pool: { x: 210, y: 580, r: 36, target: 28 },
+          stones: [{ x: 210, y: 315, r: 52 }],
+          leaves: [],
+          vortexes: []
+        },
+        {
+          id: 3,
+          name: '借力・荷葉輕揚',
+          hint: '把水流導向下方荷葉彈跳墊，借力飛躍過高牆！',
+          quote: '「善用人者，為之下，是謂不爭之德。」',
+          note: '《道德經》第六十八章 — 懂得借力，便能跨越眼前高牆',
+          inkBudget: 360,
+          emitters: [{ x: 90, y: 85, vx: 0, vy: 35 }],
+          pool: { x: 332, y: 300, r: 36, target: 28 },
+          stones: [
+            { x: 235, y: 270, r: 40 },
+            { x: 235, y: 365, r: 42 }
+          ],
+          leaves: [{ x: 170, y: 500, rx: 52, ry: 13, angle: -0.22, power: 475 }],
+          vortexes: []
+        },
+        {
+          id: 4,
+          name: '節制・少則得',
+          hint: '筆墨緊縮！畫太多線反而會堵住窄道，一筆順勢最省力',
+          quote: '「少則得，多則惑，是以聖人抱一為天下式。」',
+          note: '《道德經》第二十二章 — 越精簡的線條，越不會自我設限',
+          inkBudget: 260,
+          emitters: [{ x: 320, y: 78, vx: -10, vy: 35 }],
+          pool: { x: 105, y: 580, r: 35, target: 30 },
+          stones: [
+            { x: 175, y: 255, r: 44 },
+            { x: 305, y: 295, r: 40 },
+            { x: 145, y: 440, r: 40 }
+          ],
+          leaves: [],
+          vortexes: []
+        },
+        {
+          id: 5,
+          name: '避執・離塵漩渦',
+          hint: '遠離中央漩渦（也可點右上「🧭 感應」微傾手機改道）',
+          quote: '「致虛極，守靜篤；萬物並作，吾以觀復。」',
+          note: '《道德經》第十六章 — 不陷執念漩渦，心流自然清明',
+          inkBudget: 320,
+          emitters: [{ x: 210, y: 78, vx: 0, vy: 35 }],
+          pool: { x: 325, y: 580, r: 35, target: 30 },
+          stones: [{ x: 120, y: 445, r: 36 }],
+          leaves: [],
+          vortexes: [{ x: 210, y: 305, r: 22, pullR: 86 }]
+        },
+        {
+          id: 6,
+          name: '分合・雙泉匯流',
+          hint: '左右雙泉同時湧出，讓兩股水勢匯歸中央蓮池',
+          quote: '「譬道之在天下，猶川谷之於江海。」',
+          note: '《道德經》第三十二章 — 殊途同歸，萬流終聚',
+          inkBudget: 360,
+          emitters: [
+            { x: 92, y: 82, vx: 12, vy: 30 },
+            { x: 328, y: 82, vx: -12, vy: 30 }
+          ],
+          pool: { x: 210, y: 580, r: 38, target: 42 },
+          stones: [
+            { x: 162, y: 280, r: 34 },
+            { x: 258, y: 280, r: 34 }
+          ],
+          leaves: [],
+          vortexes: []
+        },
+        {
+          id: 7,
+          name: '無常・行雲動石',
+          hint: '頑石會左右巡遊，順應節奏畫出穩定的避讓弧線',
+          quote: '「飄風不終朝，驟雨不終日。」',
+          note: '《道德經》第二十三章 — 外境無常流動，內心弧度自穩',
+          inkBudget: 320,
+          emitters: [{ x: 210, y: 78, vx: 0, vy: 35 }],
+          pool: { x: 318, y: 580, r: 35, target: 32 },
+          stones: [
+            { x: 210, y: 305, r: 40, moveAmpX: 92, moveSpeed: 1.45, phase: 0 }
+          ],
+          leaves: [],
+          vortexes: [{ x: 105, y: 470, r: 20, pullR: 72 }]
+        },
+        {
+          id: 8,
+          name: '雙躍・竹影連環',
+          hint: '接連踩上兩片荷葉彈跳墊，將水流送上右上方的蓮池！',
+          quote: '「合抱之木，生於毫末；千里之行，始於足下。」',
+          note: '《道德經》第六十四章 — 步步借力，終抵高處',
+          inkBudget: 330,
+          emitters: [{ x: 85, y: 85, vx: 0, vy: 35 }],
+          pool: { x: 345, y: 225, r: 34, target: 30 },
+          stones: [
+            { x: 205, y: 255, r: 40 },
+            { x: 205, y: 355, r: 36 }
+          ],
+          leaves: [
+            { x: 130, y: 525, rx: 48, ry: 12, angle: -0.22, power: 475 },
+            { x: 265, y: 420, rx: 48, ry: 12, angle: -0.20, power: 485 }
+          ],
+          vortexes: []
+        },
+        {
+          id: 9,
+          name: '止觀・順逆雙流',
+          hint: '雙泉夾在動石與漩渦之間，可用一筆大弧兼顧擋災與導流',
+          quote: '「知其雄，守其雌，為天下溪。」',
+          note: '《道德經》第二十八章 — 動靜之間保持覺察，萬象自明',
+          inkBudget: 340,
+          emitters: [
+            { x: 88, y: 80, vx: 8, vy: 30 },
+            { x: 332, y: 80, vx: -8, vy: 30 }
+          ],
+          pool: { x: 210, y: 582, r: 36, target: 44 },
+          stones: [
+            { x: 210, y: 225, r: 36, moveAmpX: 72, moveSpeed: 1.7, phase: 0 }
+          ],
+          leaves: [],
+          vortexes: [
+            { x: 132, y: 355, r: 21, pullR: 74 },
+            { x: 288, y: 355, r: 21, pullR: 74 }
+          ]
+        },
+        {
+          id: 10,
+          name: '返璞・大成歸一',
+          hint: '終極試煉：避開動石與漩渦，借荷葉回躍入池，一筆定乾坤！',
+          quote: '「大巧若拙，大辯若訥；聖人為而不恃，功成而不居。」',
+          note: '《道德經》圓滿卷軸 — 十關圓滿，上善若水',
+          inkBudget: 320,
+          emitters: [{ x: 328, y: 78, vx: 0, vy: 35 }],
+          pool: { x: 325, y: 330, r: 34, target: 36 },
+          stones: [
+            { x: 215, y: 225, r: 38, moveAmpX: 84, moveSpeed: 1.8, phase: 0.6 },
+            { x: 238, y: 455, r: 38 }
+          ],
+          leaves: [{ x: 112, y: 552, rx: 50, ry: 13, angle: 0.24, power: 505 }],
+          vortexes: [{ x: 132, y: 360, r: 22, pullR: 78 }]
+        }
+      ];
+
+      // DOM 元素
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const stageWrap = document.getElementById('stage-wrap');
+      const hudLvlNum = document.getElementById('hud-lvl-num');
+      const hudLvlName = document.getElementById('hud-lvl-name');
+      const stageHint = document.getElementById('stage-hint');
+      const inkPctEl = document.getElementById('ink-pct');
+      const inkBarEl = document.getElementById('ink-bar');
+      const waterPctEl = document.getElementById('water-pct');
+      const waterBarEl = document.getElementById('water-bar');
+      const compassDot = document.getElementById('compass-dot');
+      const tiltDegEl = document.getElementById('tilt-deg');
+      const tiltSlider = document.getElementById('tilt-slider');
+      const stuckToast = document.getElementById('stuck-toast');
+
+      const btnGyro = document.getElementById('btn-gyro');
+      const btnSound = document.getElementById('btn-sound');
+      const btnLevels = document.getElementById('btn-levels');
+      const btnOpenLevels = document.getElementById('btn-open-levels');
+      const btnUndo = document.getElementById('btn-undo');
+      const btnClear = document.getElementById('btn-clear');
+      const btnResetFlow = document.getElementById('btn-reset-flow');
+      const btnTiltReset = document.getElementById('btn-tilt-reset');
+
+      const winModal = document.getElementById('win-modal');
+      const winTitle = document.getElementById('win-title');
+      const winSub = document.getElementById('win-sub');
+      const winStars = document.getElementById('win-stars');
+      const winBadges = document.getElementById('win-badges');
+      const winQuote = document.getElementById('win-quote');
+      const winQuoteNote = document.getElementById('win-quote-note');
+      const btnWinReplay = document.getElementById('btn-win-replay');
+      const btnWinNext = document.getElementById('btn-win-next');
+
+      const levelsModal = document.getElementById('levels-modal');
+      const levelGrid = document.getElementById('level-grid');
+      const levelsSummary = document.getElementById('levels-summary');
+      const btnCloseLevels = document.getElementById('btn-close-levels');
+
+      // 狀態
+      let progress = loadProgress();
+      let currentLevelIdx = Math.min(progress.unlocked || 0, LEVELS.length - 1);
+      let strokes = [];
+      let activeStroke = null;
+      let inkUsed = 0;
+      let drops = [];
+      let splashes = [];
+      let ripples = [];
+      let collected = 0;
+      let clearCount = 0;
+      let won = false;
+      let simTime = 0;
+      let emitTimer = 0;
+      let lastCollectTime = 0;
+      let leafBounceCooldown = 0;
+
+      // 陀螺儀與重力傾角
+      let gyroEnabled = false;
+      let rawTiltDeg = 0;
+      let smoothTiltDeg = 0;
+      let sliderTiltDeg = 0;
+
+      // 音效
+      let soundOn = true;
+      let audioCtx = null;
+      let noteIdx = 0;
+      let lastSoundTime = 0;
+
+      // 畫布縮放
+      let canvasScale = 1;
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return { unlocked: 0, stars: {}, badges: {} };
+      }
+
+      function saveProgress() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+        } catch (e) {}
+      }
+
+      function initAudio() {
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+      }
+
+      function playTone(freq, duration, gainVal, type) {
+        if (!soundOn) return;
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal || 0.06, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration || 0.22));
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + (duration || 0.24));
+      }
+
+      function playDropSound() {
+        const now = performance.now();
+        if (now - lastSoundTime < 75) return;
+        lastSoundTime = now;
+        const f = PENTATONIC[noteIdx % PENTATONIC.length];
+        noteIdx++;
+        playTone(f, 0.24, 0.055, 'sine');
+      }
+
+      function playLeafSound() {
+        playTone(440, 0.16, 0.05, 'triangle');
+        setTimeout(function () { playTone(659.25, 0.18, 0.04, 'sine'); }, 40);
+      }
+
+      function playWinChord() {
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (f, idx) {
+          setTimeout(function () { playTone(f, 0.55, 0.06, 'sine'); }, idx * 80);
+        });
+      }
+
+      function resizeCanvas() {
+        const rect = stageWrap.getBoundingClientRect();
+        const pad = 4;
+        const availW = Math.max(200, rect.width - pad);
+        const availH = Math.max(260, rect.height - pad);
+        const ratio = Math.min(availW / LOGICAL_W, availH / LOGICAL_H);
+        const cssW = Math.floor(LOGICAL_W * ratio);
+        const cssH = Math.floor(LOGICAL_H * ratio);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        canvas.style.width = cssW + 'px';
+        canvas.style.height = cssH + 'px';
+        canvas.width = Math.floor(cssW * dpr);
+        canvas.height = Math.floor(cssH * dpr);
+        canvasScale = ratio * dpr;
+      }
+
+      function loadLevel(idx) {
+        currentLevelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+        const lvl = LEVELS[currentLevelIdx];
+        strokes = [];
+        activeStroke = null;
+        inkUsed = 0;
+        drops = [];
+        splashes = [];
+        ripples = [];
+        collected = 0;
+        clearCount = 0;
+        won = false;
+        simTime = 0;
+        emitTimer = 0;
+        lastCollectTime = performance.now();
+        winModal.classList.remove('open');
+        stuckToast.classList.remove('show');
+
+        hudLvlNum.textContent = 'LEVEL ' + String(lvl.id).padStart(2, '0') + ' / 10 ▾';
+        hudLvlName.textContent = lvl.name;
+        stageHint.textContent = lvl.hint;
+        updateMeters();
+      }
+
+      function resetFlowOnly() {
+        drops = [];
+        splashes = [];
+        collected = 0;
+        won = false;
+        emitTimer = 0;
+        lastCollectTime = performance.now();
+        stuckToast.classList.remove('show');
+        updateMeters();
+      }
+
+      function updateMeters() {
+        const lvl = LEVELS[currentLevelIdx];
+        const inkRemain = Math.max(0, lvl.inkBudget - inkUsed);
+        const inkPct = Math.round((inkRemain / lvl.inkBudget) * 100);
+        inkPctEl.textContent = inkPct + '%';
+        inkBarEl.style.width = inkPct + '%';
+        inkBarEl.classList.toggle('low', inkPct <= 25);
+
+        const waterPct = Math.min(100, Math.round((collected / lvl.pool.target) * 100));
+        waterPctEl.textContent = collected + ' / ' + lvl.pool.target;
+        waterBarEl.style.width = waterPct + '%';
+      }
+
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * LOGICAL_W;
+        const y = ((e.clientY - rect.top) / rect.height) * LOGICAL_H;
+        return { x: Math.max(4, Math.min(LOGICAL_W - 4, x)), y: Math.max(4, Math.min(LOGICAL_H - 4, y)) };
+      }
+
+      function dist(ax, ay, bx, by) {
+        return Math.hypot(bx - ax, by - ay);
+      }
+
+      // 觸控與滑鼠畫線（PointerEvent 統一處理）
+      canvas.addEventListener('pointerdown', function (e) {
+        if (won) return;
+        e.preventDefault();
+        initAudio();
+        canvas.setPointerCapture(e.pointerId);
+        const lvl = LEVELS[currentLevelIdx];
+        if (inkUsed >= lvl.inkBudget) return;
+        const p = getCanvasPoint(e);
+        activeStroke = [p];
+        strokes.push(activeStroke);
+        ripples.push({ x: p.x, y: p.y, r: 4, alpha: 0.7 });
+      });
+
+      canvas.addEventListener('pointermove', function (e) {
+        if (!activeStroke || won) return;
+        e.preventDefault();
+        const lvl = LEVELS[currentLevelIdx];
+        const p = getCanvasPoint(e);
+        const last = activeStroke[activeStroke.length - 1];
+        const d = dist(last.x, last.y, p.x, p.y);
+        if (d < 7) return;
+
+        const remain = lvl.inkBudget - inkUsed;
+        if (remain <= 0) {
+          activeStroke = null;
+          return;
+        }
+        if (d > remain) {
+          const ratio = remain / d;
+          const clamped = {
+            x: last.x + (p.x - last.x) * ratio,
+            y: last.y + (p.y - last.y) * ratio
+          };
+          activeStroke.push(clamped);
+          inkUsed = lvl.inkBudget;
+          activeStroke = null;
+        } else {
+          activeStroke.push(p);
+          inkUsed += d;
+        }
+        updateMeters();
+      });
+
+      function endStroke() {
+        if (!activeStroke) return;
+        if (activeStroke.length < 2) {
+          strokes.pop();
+        }
+        activeStroke = null;
+      }
+
+      canvas.addEventListener('pointerup', endStroke);
+      canvas.addEventListener('pointercancel', endStroke);
+
+      // 撤銷 / 清零 / 重新引流
+      btnUndo.addEventListener('click', function () {
+        if (strokes.length === 0 || won) return;
+        const removed = strokes.pop();
+        let len = 0;
+        for (let i = 1; i < removed.length; i++) {
+          len += dist(removed[i - 1].x, removed[i - 1].y, removed[i].x, removed[i].y);
+        }
+        inkUsed = Math.max(0, inkUsed - len);
+        updateMeters();
+      });
+
+      btnClear.addEventListener('click', function () {
+        if (won) return;
+        strokes = [];
+        inkUsed = 0;
+        clearCount++;
+        resetFlowOnly();
+      });
+
+      btnResetFlow.addEventListener('click', function () {
+        if (won) return;
+        resetFlowOnly();
+      });
+
+      // 音效開關
+      btnSound.addEventListener('click', function () {
+        soundOn = !soundOn;
+        btnSound.textContent = soundOn ? '🔊' : '🔇';
+        btnSound.classList.toggle('active', soundOn);
+        if (soundOn) playTone(523.25, 0.12, 0.04, 'sine');
+      });
+
+      // 陀螺儀 / G-Sensor
+      function handleDeviceOrientation(e) {
+        if (!gyroEnabled) return;
+        if (typeof e.gamma === 'number') {
+          rawTiltDeg = Math.max(-28, Math.min(28, e.gamma * 0.85));
+        }
+      }
+
+      btnGyro.addEventListener('click', async function () {
+        if (gyroEnabled) {
+          gyroEnabled = false;
+          rawTiltDeg = 0;
+          btnGyro.classList.remove('active');
+          window.removeEventListener('deviceorientation', handleDeviceOrientation);
+          return;
+        }
+
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          try {
+            const res = await DeviceOrientationEvent.requestPermission();
+            if (res !== 'granted') {
+              alert('未取得陀螺儀權限，可使用下方「地勢微調」滑桿代替。');
+              return;
+            }
+          } catch (err) {
+            alert('此裝置不支援或未授權陀螺儀，可使用下方「地勢微調」滑桿代替。');
+            return;
+          }
+        }
+
+        gyroEnabled = true;
+        btnGyro.classList.add('active');
+        window.addEventListener('deviceorientation', handleDeviceOrientation);
+      });
+
+      tiltSlider.addEventListener('input', function () {
+        sliderTiltDeg = Number(tiltSlider.value) || 0;
+      });
+
+      btnTiltReset.addEventListener('click', function () {
+        sliderTiltDeg = 0;
+        tiltSlider.value = '0';
+        rawTiltDeg = 0;
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          sliderTiltDeg = Math.max(-28, sliderTiltDeg - 4);
+          tiltSlider.value = String(sliderTiltDeg);
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          sliderTiltDeg = Math.min(28, sliderTiltDeg + 4);
+          tiltSlider.value = String(sliderTiltDeg);
+        }
+      });
+
+      // 關卡選單
+      function renderLevelGrid() {
+        let totalStars = 0;
+        LEVELS.forEach(function (l) {
+          totalStars += (progress.stars[l.id] || 0);
+        });
+        levelsSummary.textContent = '已集得道心：' + totalStars + ' / ' + (LEVELS.length * 3) + ' ★';
+
+        levelGrid.innerHTML = '';
+        LEVELS.forEach(function (l, idx) {
+          const st = progress.stars[l.id] || 0;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'lvl-item' + (idx === currentLevelIdx ? ' current' : '');
+          card.innerHTML =
+            '<div class="lvl-item-top"><span>LEVEL ' + String(l.id).padStart(2, '0') + '</span><span>' + (progress.badges[l.id] ? '✦' : '') + '</span></div>' +
+            '<div class="lvl-item-name">' + l.name + '</div>' +
+            '<div class="lvl-item-stars">' + '★'.repeat(st) + '☆'.repeat(3 - st) + '</div>';
+          card.addEventListener('click', function () {
+            levelsModal.classList.remove('open');
+            loadLevel(idx);
+          });
+          levelGrid.appendChild(card);
+        });
+      }
+
+      btnLevels.addEventListener('click', function () {
+        renderLevelGrid();
+        levelsModal.classList.add('open');
+      });
+      btnOpenLevels.addEventListener('click', function () {
+        renderLevelGrid();
+        levelsModal.classList.add('open');
+      });
+      btnCloseLevels.addEventListener('click', function () {
+        levelsModal.classList.remove('open');
+      });
+
+      btnWinReplay.addEventListener('click', function () {
+        loadLevel(currentLevelIdx);
+      });
+
+      btnWinNext.addEventListener('click', function () {
+        if (currentLevelIdx < LEVELS.length - 1) {
+          loadLevel(currentLevelIdx + 1);
+        } else {
+          loadLevel(0);
+        }
+      });
+
+      // 物理輔助：取得移動頑石當下位置
+      function getStonePos(stone, t) {
+        const dx = stone.moveAmpX ? Math.sin(t * (stone.moveSpeed || 1) + (stone.phase || 0)) * stone.moveAmpX : 0;
+        const dy = stone.moveAmpY ? Math.cos(t * (stone.moveSpeed || 1) + (stone.phase || 0)) * stone.moveAmpY : 0;
+        return { x: stone.x + dx, y: stone.y + dy, r: stone.r };
+      }
+
+      function addSplash(x, y, color, count) {
+        for (let i = 0; i < (count || 5); i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 30 + Math.random() * 80;
+          splashes.push({
+            x: x,
+            y: y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 20,
+            life: 0.35 + Math.random() * 0.2,
+            maxLife: 0.5,
+            color: color || '#38bdf8'
+          });
+        }
+      }
+
+      function triggerWin() {
+        if (won) return;
+        won = true;
+        playWinChord();
+
+        const lvl = LEVELS[currentLevelIdx];
+        const remainRatio = Math.max(0, lvl.inkBudget - inkUsed) / lvl.inkBudget;
+        let stars = 1;
+        if (strokes.length <= 1 && remainRatio >= 0.38) {
+          stars = 3;
+        } else if (remainRatio >= 0.2 || strokes.length <= 2) {
+          stars = 2;
+        }
+
+        const prevStars = progress.stars[lvl.id] || 0;
+        if (stars > prevStars) progress.stars[lvl.id] = stars;
+        if (currentLevelIdx + 1 > (progress.unlocked || 0)) {
+          progress.unlocked = Math.min(LEVELS.length - 1, currentLevelIdx + 1);
+        }
+
+        const earnedBadges = [];
+        if (strokes.length === 0) {
+          earnedBadges.push('🧭 無墨順天');
+          progress.badges[lvl.id] = 'nomo';
+        }
+        if (clearCount === 0) {
+          earnedBadges.push('✨ 初見順流');
+          if (!progress.badges[lvl.id]) progress.badges[lvl.id] = 'first';
+        }
+        if (stars === 3) {
+          earnedBadges.push('🖌 一筆順勢');
+        }
+        saveProgress();
+
+        winSub.textContent = currentLevelIdx === LEVELS.length - 1 ? 'ALL 10 STAGES COMPLETE' : 'STAGE ' + String(lvl.id).padStart(2, '0') + ' CLEAR';
+        winTitle.textContent = currentLevelIdx === LEVELS.length - 1 ? '上善若水・十關圓滿' : '水到渠成';
+        winStars.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+        winBadges.innerHTML = earnedBadges.map(function (b) {
+          return '<span class="badge-chip">' + b + '</span>';
+        }).join('');
+        winQuote.textContent = lvl.quote;
+        winQuoteNote.textContent = lvl.note;
+        btnWinNext.textContent = currentLevelIdx === LEVELS.length - 1 ? '從第一關重溫' : '下一關 →';
+        winModal.classList.add('open');
+      }
+
+      // 物理更新
+      function stepPhysics(dt) {
+        const lvl = LEVELS[currentLevelIdx];
+        simTime += dt;
+
+        // 一階低通濾波計算目前傾斜角度（防手抖）
+        const targetDeg = gyroEnabled ? rawTiltDeg : sliderTiltDeg;
+        smoothTiltDeg += (targetDeg - smoothTiltDeg) * Math.min(1, dt * 8);
+        const rad = (smoothTiltDeg * Math.PI) / 180;
+        const gx = GRAVITY * Math.sin(rad);
+        const gy = GRAVITY * Math.cos(rad);
+
+        // 更新頂部羅盤
+        tiltDegEl.textContent = Math.round(smoothTiltDeg) + '°';
+        const dotOffset = (smoothTiltDeg / 28) * 10;
+        compassDot.style.transform = 'translateX(' + dotOffset.toFixed(1) + 'px)';
+
+        if (leafBounceCooldown > 0) leafBounceCooldown -= dt;
+
+        // 泉源出水
+        if (!won) {
+          emitTimer += dt;
+          const interval = lvl.emitters.length > 1 ? 0.085 : 0.055;
+          if (emitTimer >= interval && drops.length < MAX_DROPS) {
+            emitTimer = 0;
+            lvl.emitters.forEach(function (em) {
+              if (drops.length < MAX_DROPS) {
+                drops.push({
+                  x: em.x + (Math.random() - 0.5) * 6,
+                  y: em.y,
+                  vx: em.vx + (Math.random() - 0.5) * 14,
+                  vy: em.vy + Math.random() * 10
+                });
+              }
+            });
+          }
+        }
+
+        // 水珠子步進（2 substeps 防止穿透線段）
+        const subDt = dt / 2;
+        const minHitDist = DROP_RADIUS + INK_HALF_THICK;
+
+        for (let i = drops.length - 1; i >= 0; i--) {
+          const d = drops[i];
+          let alive = true;
+
+          for (let sub = 0; sub < 2 && alive; sub++) {
+            d.vx += gx * subDt;
+            d.vy += gy * subDt;
+
+            // 漩渦吸力與吞噬
+            for (let vIdx = 0; vIdx < lvl.vortexes.length; vIdx++) {
+              const v = lvl.vortexes[vIdx];
+              const dx = v.x - d.x;
+              const dy = v.y - d.y;
+              const distV = Math.hypot(dx, dy);
+              if (distV < v.r) {
+                addSplash(v.x, v.y, '#475569', 3);
+                alive = false;
+                break;
+              }
+              if (distV < v.pullR && distV > 1) {
+                const pull = (1 - distV / v.pullR) * 680;
+                d.vx += (dx / distV) * pull * subDt;
+                d.vy += (dy / distV) * pull * subDt;
+              }
+            }
+            if (!alive) break;
+
+            d.x += d.vx * subDt;
+            d.y += d.vy * subDt;
+
+            // 玩家水墨弧線碰撞
+            for (let sIdx = 0; sIdx < strokes.length; sIdx++) {
+              const st = strokes[sIdx];
+              for (let pIdx = 1; pIdx < st.length; pIdx++) {
+                const ax = st[pIdx - 1].x;
+                const ay = st[pIdx - 1].y;
+                const bx = st[pIdx].x;
+                const by = st[pIdx].y;
+                const abx = bx - ax;
+                const aby = by - ay;
+                const abLen2 = abx * abx + aby * aby;
+                if (abLen2 < 0.001) continue;
+                let t = ((d.x - ax) * abx + (d.y - ay) * aby) / abLen2;
+                t = Math.max(0, Math.min(1, t));
+                const cx = ax + t * abx;
+                const cy = ay + t * aby;
+                const nx = d.x - cx;
+                const ny = d.y - cy;
+                const distSeg = Math.hypot(nx, ny);
+                if (distSeg < minHitDist && distSeg > 0.0001) {
+                  const ux = nx / distSeg;
+                  const uy = ny / distSeg;
+                  d.x = cx + ux * minHitDist;
+                  d.y = cy + uy * minHitDist;
+                  const vn = d.vx * ux + d.vy * uy;
+                  if (vn < 0) {
+                    // 貼合弧線順滑滾動
+                    d.vx -= 1.22 * vn * ux;
+                    d.vy -= 1.22 * vn * uy;
+                    d.vx *= 0.985;
+                    d.vy *= 0.985;
+                  }
+                }
+              }
+            }
+
+            // 頑石碰撞
+            for (let stIdx = 0; stIdx < lvl.stones.length; stIdx++) {
+              const sp = getStonePos(lvl.stones[stIdx], simTime);
+              const nx = d.x - sp.x;
+              const ny = d.y - sp.y;
+              const distS = Math.hypot(nx, ny);
+              const minS = sp.r + DROP_RADIUS;
+              if (distS < minS && distS > 0.0001) {
+                const ux = nx / distS;
+                const uy = ny / distS;
+                d.x = sp.x + ux * minS;
+                d.y = sp.y + uy * minS;
+                const vn = d.vx * ux + d.vy * uy;
+                if (vn < 0) {
+                  d.vx -= 1.35 * vn * ux;
+                  d.vy -= 1.35 * vn * uy;
+                  d.vx *= 0.85;
+                  d.vy *= 0.85;
+                }
+              }
+            }
+
+            // 荷葉彈跳墊
+            for (let lIdx = 0; lIdx < lvl.leaves.length; lIdx++) {
+              const lf = lvl.leaves[lIdx];
+              const cosA = Math.cos(-lf.angle);
+              const sinA = Math.sin(-lf.angle);
+              const rx = (d.x - lf.x) * cosA - (d.y - lf.y) * sinA;
+              const ry = (d.x - lf.x) * sinA + (d.y - lf.y) * cosA;
+              if (Math.abs(rx) < lf.rx + DROP_RADIUS && Math.abs(ry) < lf.ry + DROP_RADIUS) {
+                const nAngle = lf.angle - Math.PI / 2;
+                d.vx = Math.cos(nAngle) * lf.power + rx * 1.4;
+                d.vy = Math.sin(nAngle) * lf.power;
+                d.y -= 6;
+                if (leafBounceCooldown <= 0) {
+                  playLeafSound();
+                  leafBounceCooldown = 0.14;
+                }
+                addSplash(d.x, d.y, '#10b981', 3);
+              }
+            }
+
+            // 蓮池收集判斷
+            const pool = lvl.pool;
+            if (dist(d.x, d.y, pool.x, pool.y) < pool.r - 2) {
+              alive = false;
+              if (!won) {
+                collected++;
+                lastCollectTime = performance.now();
+                stuckToast.classList.remove('show');
+                playDropSound();
+                addSplash(pool.x, pool.y - 10, '#14b8a6', 4);
+                updateMeters();
+                if (collected >= pool.target) {
+                  triggerWin();
+                }
+              }
+              break;
+            }
+          }
+
+          if (!alive || d.y > LOGICAL_H + 30 || d.x < -40 || d.x > LOGICAL_W + 40) {
+            drops.splice(i, 1);
+          }
+        }
+
+        // 水花粒子
+        for (let i = splashes.length - 1; i >= 0; i--) {
+          const s = splashes[i];
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.vy += 240 * dt;
+          s.life -= dt;
+          if (s.life <= 0) splashes.splice(i, 1);
+        }
+
+        // 點擊水波紋
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += 55 * dt;
+          rp.alpha -= 1.4 * dt;
+          if (rp.alpha <= 0) ripples.splice(i, 1);
+        }
+
+        // 若超過 6 秒沒水入池，顯示溫和提示
+        if (!won && performance.now() - lastCollectTime > 6000) {
+          stuckToast.classList.add('show');
+        }
+      }
+
+      // 畫面繪製
+      function render() {
+        const lvl = LEVELS[currentLevelIdx];
+        ctx.save();
+        ctx.setTransform(canvasScale, 0, 0, canvasScale, 0, 0);
+        ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        // 淡雅宣紙格紋
+        ctx.strokeStyle = 'rgba(21, 49, 60, 0.035)';
+        ctx.lineWidth = 1;
+        for (let x = 42; x < LOGICAL_W; x += 42) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, LOGICAL_H);
+          ctx.stroke();
+        }
+        for (let y = 42; y < LOGICAL_H; y += 42) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(LOGICAL_W, y);
+          ctx.stroke();
+        }
+
+        // 繪製漩渦
+        lvl.vortexes.forEach(function (v) {
+          const g = ctx.createRadialGradient(v.x, v.y, 4, v.x, v.y, v.pullR);
+          g.addColorStop(0, 'rgba(30, 41, 59, 0.72)');
+          g.addColorStop(0.35, 'rgba(71, 85, 105, 0.22)');
+          g.addColorStop(1, 'rgba(71, 85, 105, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(v.x, v.y, v.pullR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.translate(v.x, v.y);
+          ctx.rotate(-simTime * 3.2);
+          ctx.strokeStyle = 'rgba(30, 41, 59, 0.7)';
+          ctx.lineWidth = 2.2;
+          for (let arm = 0; arm < 3; arm++) {
+            ctx.rotate((Math.PI * 2) / 3);
+            ctx.beginPath();
+            ctx.arc(6, 0, v.r * 0.7, 0, Math.PI * 1.15);
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+
+        // 繪製蓮池
+        const pool = lvl.pool;
+        const fillRatio = Math.min(1, collected / pool.target);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pool.x, pool.y, pool.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(13, 148, 136, 0.1)';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#0d9488';
+        ctx.stroke();
+
+        ctx.clip();
+        const waterTop = pool.y + pool.r - fillRatio * (pool.r * 2);
+        const waveGrad = ctx.createLinearGradient(0, waterTop, 0, pool.y + pool.r);
+        waveGrad.addColorStop(0, '#38bdf8');
+        waveGrad.addColorStop(1, '#0d9488');
+        ctx.fillStyle = waveGrad;
+        ctx.beginPath();
+        ctx.moveTo(pool.x - pool.r, pool.y + pool.r);
+        for (let wx = -pool.r; wx <= pool.r; wx += 6) {
+          const wy = waterTop + Math.sin(simTime * 4 + wx * 0.12) * 2.5;
+          ctx.lineTo(pool.x + wx, wy);
+        }
+        ctx.lineTo(pool.x + pool.r, pool.y + pool.r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // 蓮池文字
+        ctx.fillStyle = fillRatio > 0.55 ? '#ffffff' : '#0f766e';
+        ctx.font = '800 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(Math.round(fillRatio * 100) + '%', pool.x, pool.y);
+
+        // 繪製荷葉彈跳墊
+        lvl.leaves.forEach(function (lf) {
+          ctx.save();
+          ctx.translate(lf.x, lf.y);
+          ctx.rotate(lf.angle);
+          const lg = ctx.createLinearGradient(-lf.rx, 0, lf.rx, 0);
+          lg.addColorStop(0, '#10b981');
+          lg.addColorStop(0.5, '#34d399');
+          lg.addColorStop(1, '#059669');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, lf.rx, lf.ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#065f46';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // 繪製頑石
+        lvl.stones.forEach(function (st) {
+          const sp = getStonePos(st, simTime);
+          const sg = ctx.createRadialGradient(sp.x - sp.r * 0.3, sp.y - sp.r * 0.3, 4, sp.x, sp.y, sp.r);
+          sg.addColorStop(0, '#94a3b8');
+          sg.addColorStop(1, '#334155');
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+
+        // 繪製泉源
+        lvl.emitters.forEach(function (em) {
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath();
+          ctx.arc(em.x, em.y - 10, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#bae6fd';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        });
+
+        // 繪製玩家畫出的水墨弧線
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        strokes.forEach(function (st) {
+          if (st.length < 2) return;
+          ctx.strokeStyle = 'rgba(21, 49, 60, 0.9)';
+          ctx.lineWidth = INK_HALF_THICK * 2;
+          ctx.beginPath();
+          ctx.moveTo(st[0].x, st[0].y);
+          for (let i = 1; i < st.length; i++) {
+            ctx.lineTo(st[i].x, st[i].y);
+          }
+          ctx.stroke();
+        });
+
+        // 繪製水珠
+        drops.forEach(function (d) {
+          const dg = ctx.createRadialGradient(d.x - 1.5, d.y - 1.5, 1, d.x, d.y, DROP_RADIUS + 1.5);
+          dg.addColorStop(0, '#e0f2fe');
+          dg.addColorStop(0.5, '#38bdf8');
+          dg.addColorStop(1, '#0284c7');
+          ctx.fillStyle = dg;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, DROP_RADIUS, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 水花與波紋
+        splashes.forEach(function (s) {
+          ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        ripples.forEach(function (rp) {
+          ctx.strokeStyle = 'rgba(2, 132, 199, ' + Math.max(0, rp.alpha) + ')';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        ctx.restore();
+      }
+
+      let lastFrame = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.032, (now - lastFrame) / 1000);
+        lastFrame = now;
+        stepPhysics(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      loadLevel(currentLevelIdx);
+      requestAnimationFrame(loop);
+    })();
+  </script>
 </body>
 </html>
