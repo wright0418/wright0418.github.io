@@ -3,7 +3,7 @@
    Scope: /apps/wisdom-card/
    ========================================================================== */
 
-const APP_CACHE = 'wisdom-card-shell-v1';
+const APP_CACHE = 'wisdom-card-shell-v2';
 const FONT_CACHE = 'wisdom-card-fonts-v1';
 
 const PRECACHE_URLS = [
