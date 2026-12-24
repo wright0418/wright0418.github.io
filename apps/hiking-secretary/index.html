@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登山計畫小秘書｜Wright 的小工具</title>
+<meta name="description" content="全台 118 條步道目錄、附近推薦、計畫與登山紀錄。資料先存手機，需要時登入自己的 Google 同步到自己的 Drive。">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#222;--mut:#666;--line:#e3ded2;--acc:#2e6b4f;--warn:#9a5b00;--warnbg:#fdf3e0}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;margin:0;background:var(--bg);color:var(--ink)}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 14px;font-size:.95rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 12px}
+details.card{padding:0}details.card>summary{padding:16px;cursor:pointer;font-weight:700;font-size:1.05rem;list-style:none}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary .cnt{color:var(--mut);font-weight:400;font-size:.9rem;margin-left:6px}
+details.card>.body{padding:0 16px 16px}
+label{display:block;font-size:.9rem;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:1rem;background:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:11px 16px;font-size:1rem;cursor:pointer;margin-top:12px}
+button.ghost{background:#fff;color:var(--acc);border:1px solid var(--acc)}
+button.small{padding:6px 10px;font-size:.9rem;margin-top:6px}
+.banner{background:var(--warnbg);border:1px solid #ecd9ae;color:var(--warn);border-radius:12px;padding:10px 14px;font-size:.92rem;margin:0 0 12px}
+.banner.ok{background:#e9f4ec;border-color:#bcd8c4;color:var(--acc)}
+.trail{border-top:1px solid var(--line);padding:10px 0}
+.trail:first-child{border-top:0}
+.trail .n{font-weight:700}.meta{color:var(--mut);font-size:.9rem}
+.notice{color:var(--warn);font-size:.9rem}
+a{color:var(--acc)}
+.log{font-size:.88rem;color:var(--mut);white-space:pre-wrap;word-break:break-all}
+.hidden{display:none}
+.stars button{background:#fff;color:#c9a227;border:1px solid var(--line);padding:4px 8px;margin:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>登山計畫小秘書</h1>
+<p class="sub">全台 118 條步道目錄（2026-12-24 從 Muse 版複製的種子資料）。計畫與紀錄先存這支手機，需要備份時再登入你自己的 Google。</p>
+<div class="banner" id="storage-banner">目前資料只存在這支手機（瀏覽器本機儲存），離線可用；換手機或清除瀏覽器資料會消失。連接 Google 後可同步到你自己的 Drive。</div>
+
+<section class="card" aria-label="規劃">
+<h2 style="margin:0 0 4px;font-size:1.1rem">規劃一趟</h2>
+<label>步道（可搜尋目錄，或自由輸入）</label>
+<input id="p-trail" list="trail-names" placeholder="例如：飛鳳山">
+<datalist id="trail-names"></datalist>
+<div id="p-info" class="meta" style="margin-top:6px"></div>
+<div class="row">
+<div><label>日期</label><input id="p-date" type="date"></div>
+<div><label>出發時間</label><input id="p-depart" type="time" value="06:00"></div>
+</div>
+<div class="row">
+<div><label>出發地</label><input id="p-origin" value="新竹"></div>
+<div><label>交通</label><select id="p-transport"><option value="transit">大眾運輸</option><option value="drive">開車</option><option value="bike">YouBike／單車</option><option value="walk">步行</option></select></div>
+</div>
+<button id="btn-save-plan">儲存計畫（存本機）</button>
+<p class="meta">靜態版沒有 AI 逐站交通整理與即時天氣；儲存後可用地圖連結查路線，天氣請看中央氣象署。需要 AI 整理計畫請用 Muse 版登山小秘書。</p>
+</section>
+
+<details class="card" id="cat-nearby"><summary>附近的山<span class="cnt">GPS 或手動鄉鎮</span></summary><div class="body">
+<button id="btn-gps">用目前位置推薦</button>
+<label>或手動輸入鄉鎮區（用目錄中該鄉鎮步道位置近似）</label>
+<div class="row"><input id="near-town" placeholder="例如：芎林鄉、北投區"><button class="ghost" id="btn-town" style="margin-top:0">查詢</button></div>
+<div id="nearby-list"></div>
+</div></details>
+
+<details class="card" id="cat-catalog"><summary>全台步道<span class="cnt" id="catalog-cnt"></span></summary><div class="body">
+<div class="row">
+<input id="q" placeholder="搜尋步道／縣市／鄉鎮">
+<select id="region"><option value="">全部區域</option><option>北部</option><option>中部</option><option>南部</option><option>東部</option><option>離島</option></select>
+</div>
+<div id="catalog-list"></div>
+<button class="ghost" id="btn-more">再顯示 12 條</button>
+</div></details>
+
+<details class="card" id="cat-plans"><summary>我的計畫<span class="cnt" id="plans-cnt"></span></summary><div class="body"><div id="plans-list"></div></div></details>
+
+<details class="card" id="cat-records"><summary>登山紀錄<span class="cnt" id="records-cnt"></span></summary><div class="body"><div id="records-list"></div></div></details>
+
+<details class="card" id="cat-habits"><summary>我的習慣</summary><div class="body">
+<label>預設出發地</label><input id="h-origin" value="新竹">
+<label>預設交通</label><select id="h-transport"><option value="transit">大眾運輸</option><option value="drive">開車</option><option value="bike">YouBike／單車</option><option value="walk">步行</option></select>
+<label>預設出發時間</label><input id="h-depart" type="time" value="06:00">
+<label>難度上限（1–5）</label><input id="h-diff" type="number" min="1" max="5" value="3">
+<button id="btn-save-habits">儲存習慣（存本機）</button>
+</div></details>
+
+<details class="card" id="cat-google"><summary>連接 Google 帳號（同步備份）</summary><div class="body">
+<p class="meta">不用一開始就登入。需要把計畫與紀錄備份／換手機時再連接：登入後 App 只申請 <b>drive.file</b> 最小權限，只能讀寫它在你 Drive 建立的那一份試算表「登山計畫小秘書-個人紀錄」，看不到你其他檔案。資料只進你自己的 Drive，沒有第三方伺服器。</p>
+<label>OAuth Client ID（公開識別碼、非密鑰；只存在這支手機）</label>
+<input id="client-id" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off">
+<p class="meta">還沒有 Client ID？在 Google Cloud 免費申請，授權的 JavaScript 來源登記 <span id="origin-hint"></span>，並啟用 Drive API 與 Sheets API。步驟見 <a href="../google-db-test/">Google 個人資料庫實驗</a>。</p>
+<div class="row">
+<button id="btn-login">用 Google 登入並連接</button>
+<button class="ghost hidden" id="btn-logout">登出／撤銷授權</button>
+</div>
+<div id="identity" class="meta" style="margin-top:8px"></div>
+<div class="row hidden" id="sync-row">
+<button id="btn-sync-up">同步到我的 Drive</button>
+<button class="ghost" id="btn-sync-down">從 Drive 讀回</button>
+</div>
+<p class="meta" id="sheet-link"></p>
+<div class="log" id="glog"></div>
+</div></details>
+
+<details class="card"><summary>這個靜態版沒有的功能</summary><div class="body">
+<p class="meta">以下功能需要 Muse 版登山小秘書（有後台），靜態版誠實標示不可用，不假裝：</p>
+<ul class="meta">
+<li>AI 即時搜尋任意步道並整理逐站交通計畫</li>
+<li>即時天氣查詢</li>
+<li>每日資料庫維護（封閉／管制掃描、候選變更核准）——本頁步道資料是 2026-12-24 的快照，出發前請再查官方公告</li>
+<li>FB 登山社團路線參考清單</li>
+</ul>
+<p class="meta">替代做法：每條步道附 Google 地圖連結查位置與路線；管制提醒有標示的步道會顯示在卡片上。</p>
+</div></details>
+
+<p class="meta"><a href="../">← 回小工具總覽</a></p>
+</main>
+
+<script>
+"use strict";
+var TRAILS = [{"name": "草嶺古道", "county": "新北市・宜蘭縣", "township": "貢寮區", "region": "北部", "lat": 25.00279, "lng": 121.92857, "difficulty": 2, "distanceKm": 8.5, "durationHours": "約3.5～4.5小時", "highlight": "登上埡口可遠眺龜山島與東北角海岸，秋冬還能欣賞滿山銀白芒花及雄鎮蠻煙碑、虎字碑等清代古蹟。", "notice": null}, {"name": "七星山", "county": "台北市", "township": "士林區・北投區", "region": "北部", "lat": 25.16569, "lng": 121.56414, "difficulty": 3, "distanceKm": 1.6, "durationHours": "小油坑線單程60至80分鐘", "highlight": "台北市最高峰主峰海拔1120公尺，可近距離感受硫磺噴氣與火山地質，並俯瞰台北盆地360度景觀。", "notice": "小油坑登山口至七星山主峰步道因施工封閉，公告工期至2027年1月19日，請改從冷水坑或苗圃登山口上山。"}, {"name": "軍艦岩", "county": "台北市", "township": "北投區", "region": "北部", "lat": 25.11921, "lng": 121.51306, "difficulty": 2, "distanceKm": 2.1, "durationHours": "約1.5～2小時", "highlight": "站在裸露的巨大砂岩岩頂，可毫無遮蔽地俯瞰台北盆地、關渡平原與淡水河，天氣好時還能看見101大樓。", "notice": null}, {"name": "鼻頭角步道", "county": "新北市", "township": "瑞芳區", "region": "北部", "lat": 25.12308, "lng": 121.91622, "difficulty": 2, "distanceKm": 3.5, "durationHours": "約1.5～2.5小時", "highlight": "沿稜谷線行走可飽覽海灣岬角、奇岩峭壁與鼻頭角燈塔，山海景色壯闊。", "notice": "往鼻頭角燈塔的路線目前暫時不開放，請勿前往。"}, {"name": "抹茶山（聖母山莊步道）", "county": "宜蘭縣", "township": "礁溪鄉", "region": "北部", "lat": 24.82919, "lng": 121.7552, "difficulty": null, "distanceKm": 11.2, "durationHours": "來回 5～7 小時", "highlight": "聖母山莊後方箭竹覆蓋的綠色山稜層層起伏，宛如抹茶冰淇淋。", "notice": null}, {"name": "飛鳳山", "county": "新竹縣", "township": "芎林鄉", "region": "北部", "lat": 24.76269, "lng": 121.1056, "difficulty": 2, "distanceKm": 2.8, "durationHours": "環狀2-3小時", "highlight": "飛鳳山位於新竹縣芎林鄉、山形如展翅鳳凰，觀日亭一帶可眺望新竹市區，沿途涼亭與座椅多但不同路線難度差異大。", "notice": null}, {"name": "獅頭山", "county": "苗栗縣・新竹縣", "township": "南庄鄉・峨眉鄉", "region": "北部", "lat": 24.63327, "lng": 121.01153, "difficulty": 2, "distanceKm": 2.2, "durationHours": "約1.5至2小時", "highlight": "位於新竹縣峨眉鄉與苗栗縣交界，沿獅山古道寺廟密集，雨後石階容易濕滑。", "notice": null}, {"name": "火炎山", "county": "苗栗縣", "township": "三義鄉", "region": "中部", "lat": 24.36249, "lng": 120.73056, "difficulty": 3, "distanceKm": 6.9, "durationHours": "約2.5至4小時", "highlight": "位於苗栗三義與苑裡交界的火炎山是台灣小百岳，以礫岩惡地與峽谷風貌聞名，有「台版大峽谷」之稱。", "notice": "火炎山自然保留區進入許可一律撤銷並禁止進入，須擇日重新申請。"}, {"name": "大坑九號步道", "county": "台中市", "township": "北屯區", "region": "中部", "lat": 24.18343, "lng": 120.73163, "difficulty": 1, "distanceKm": 1.6, "durationHours": "單程約40分鐘至1小時", "highlight": "沿途有長達數百公尺、又稱「情人木橋」的枕木碎石步道，坡度平緩且綠蔭相伴，適合親子與長輩同行。", "notice": null}, {"name": "貓囒山步道", "county": "南投縣", "township": "魚池鄉", "region": "中部", "lat": 23.86699, "lng": 120.90527, "difficulty": 2, "distanceKm": 1.5, "durationHours": "約1至2小時", "highlight": "沿途可欣賞廣闊的阿薩姆紅茶園與錫蘭橄欖步道，並俯瞰日月潭、拉魯島及涵碧半島。", "notice": null}, {"name": "合歡山主峰", "county": "南投縣", "township": "仁愛鄉", "region": "中部", "lat": 24.13359, "lng": 121.27153, "difficulty": 1, "distanceKm": 2.6, "durationHours": "約1小時10分", "highlight": "海拔3,417公尺，登山口位於公路邊且不必申請，是適合初學者欣賞高山草原與雲海的高山步道。", "notice": "台14甲線大禹嶺至合歡山遊客服務中心及翠峰至合歡山遊客服務中心路段自2027年1月1日至3月1日實施雪季交通管制，結冰或積雪時將預警性封閉。"}, {"name": "眠月線", "county": "嘉義縣", "township": "阿里山鄉", "region": "南部", "lat": 23.51404, "lng": 120.80758, "difficulty": 2, "distanceKm": 18.5, "durationHours": "往返約6～8小時", "highlight": "停駛的阿里山森林鐵路支線穿行原始山林，沿途經21座橋樑與14座隧道抵達石猴車站，兼具百年鐵道與遺世秘境氛圍。", "notice": "眠月線與塔山步道共線路段已開放通行，但進入臺灣一葉蘭自然保留區仍須申請入園。"}, {"name": "關子嶺大凍山", "county": "台南市", "township": "白河區", "region": "南部", "lat": 23.33478, "lng": 120.50051, "difficulty": 2, "distanceKm": 2.3, "durationHours": "約3~4小時", "highlight": "大凍山標高1241公尺，為台南第一高峰及台灣小百岳之一，山頂視野廣闊，可遠眺關子嶺群山與嘉南平原。", "notice": null}, {"name": "柴山（壽山）", "county": "高雄市", "township": "鼓山區", "region": "南部", "lat": 22.63509, "lng": 120.27773, "difficulty": 3, "distanceKm": 5, "durationHours": "約2至3小時", "highlight": "以珊瑚礁石灰岩地形與台灣獼猴聞名，山頂可遠眺高雄港及西子灣落日。", "notice": "壽山部分山區屬軍事管制區，3203號控制點基石所在禁區不開放一般民眾進入。"}, {"name": "砂卡礑步道", "county": "花蓮縣", "township": "秀林鄉", "region": "東部", "lat": 24.16178, "lng": 121.61412, "difficulty": null, "distanceKm": 4.1, "durationHours": "往返約4–6小時", "highlight": "沿砂卡礑溪欣賞大理岩峽谷與藍綠色溪水。", "notice": "砂卡礑步道自2024年4月3日地震後全線封閉，截至2026年12月22日仍未公布重新開放日期，請勿自行進入。"}, {"name": "瓦拉米步道", "county": "花蓮縣", "township": "卓溪鄉・玉里鎮", "region": "東部", "lat": 23.32902, "lng": 121.2355, "difficulty": 3, "distanceKm": 13.6, "durationHours": "單程至瓦拉米山屋輕裝約4–5小時、重裝約6–8小時", "highlight": "沿拉庫拉庫溪南岸緩升，穿越闊葉林、杉木林與瀑布峽谷，沿途可見喀西帕南事件紀念碑與山風、佳心駐在所等歷史遺跡。", "notice": "瓦拉米步道山風2號吊橋將於2027年1月5日至1月29日施工封閉，期間雙向禁止通行。"}, {"name": "太武山", "county": "金門縣", "township": "金湖鎮", "region": "離島", "lat": 24.45675, "lng": 118.40485, "difficulty": 1, "distanceKm": 3.5, "durationHours": "約1.5-2小時", "highlight": "太武山海拔253公尺，為金門最高峰，主要玉章路沿途有樹蔭且坡度平緩，可前往毋忘在莒。", "notice": null}, {"name": "大屯山", "county": "台北市", "township": "北投區", "region": "北部", "lat": 25.15613, "lng": 121.54451, "difficulty": 2, "distanceKm": 1.8, "durationHours": "1小時30分鐘", "highlight": "大屯山主峰標高1092公尺，為錐狀火山，是觀賞夕陽與秋天芒花的極佳地點。", "notice": "目前禁止機動車輛進入大屯山，但可騎自行車或步行登頂。"}, {"name": "面天山", "county": "台北市", "township": "北投區", "region": "北部", "lat": 25.17303, "lng": 121.50275, "difficulty": 2, "distanceKm": 5, "durationHours": "往返約3小時", "highlight": "面天山擁有270度視野，可眺望觀音山、八里、淡水河出海口與台北港，適合拍攝日落與淡江大橋。", "notice": null}, {"name": "劍潭山", "county": "台北市", "township": "士林區", "region": "北部", "lat": 25.08016, "lng": 121.52408, "difficulty": 1, "distanceKm": 4.2, "durationHours": "1小時", "highlight": "沿途可欣賞圓山飯店、基隆河河濱公園及臺北市區景致，是坡緩易行的郊山步道。", "notice": "圓山側部分路段因觀景平台施工封閉，請依現場指示繞行。"}, {"name": "金面山", "county": "台北市", "township": "內湖區", "region": "北部", "lat": 25.09339, "lng": 121.57083, "difficulty": 2, "distanceKm": 2.3, "durationHours": "約1小時40分鐘", "highlight": "沿途有陡峭大岩壁與清代採石場遺跡，登頂可眺望台北市景與基隆河沿岸。", "notice": null}, {"name": "象山", "county": "台北市", "township": "信義區", "region": "北部", "lat": 25.0212, "lng": 121.57363, "difficulty": null, "distanceKm": null, "durationHours": null, "highlight": null, "notice": null}, {"name": "九五峰", "county": "台北市", "township": "信義區", "region": "北部", "lat": null, "lng": null, "difficulty": 2, "distanceKm": 5.6, "durationHours": "約2.5～3小時", "highlight": "從階梯轉入狹窄稜線，需拉固定繩通過陡峭暴露路段。", "notice": null}, {"name": "仙跡岩", "county": "台北市", "township": "文山區", "region": "北部", "lat": 24.99102, "lng": 121.54356, "difficulty": 2, "distanceKm": 2.5, "durationHours": "來回約1～1.5小時", "highlight": "以仙人足跡傳說聞名的主岩壁是經典打卡點，步道連接景美與木柵。", "notice": null}, {"name": "天母古道", "county": "台北市", "township": "士林區", "region": "北部", "lat": 25.12454, "lng": 121.53019, "difficulty": 2, "distanceKm": 3, "durationHours": "約2小時", "highlight": "林蔭濃密的石階古道，可串連溪流與瀑布景觀。", "notice": null}, {"name": "擎天崗步道", "county": "台北市", "township": "士林區", "region": "北部", "lat": 25.16718, "lng": 121.57401, "difficulty": 1, "distanceKm": 2.4, "durationHours": "不到1小時", "highlight": "陽明山國家公園內的輕鬆環形步道，也可串連擎天崗山、竹篙山與碉堡路線。", "notice": null}, {"name": "絹絲瀑布步道", "county": "台北市", "township": "士林區", "region": "北部", "lat": 25.16158, "lng": 121.57091, "difficulty": 1, "distanceKm": 2.4, "durationHours": "約0.5～1小時", "highlight": "沿林蔭溪谷的石徑前往絹絲瀑布，清涼宜人。", "notice": null}, {"name": "皇帝殿", "county": "新北市", "township": "石碇區", "region": "北部", "lat": 24.98654, "lng": 121.67908, "difficulty": 3, "distanceKm": 4.5, "durationHours": "約4～5小時", "highlight": "東西峰間的瘦稜岩壁需拉繩攀爬，是北部三大攀岩場之一。", "notice": null}, {"name": "筆架山", "county": "新北市", "township": "石碇區", "region": "北部", "lat": 24.9749, "lng": 121.6344, "difficulty": 3, "distanceKm": 9, "durationHours": "約2.5～4小時", "highlight": "鋸齒狀岩峰連綿，串連西帽子岩與筆架山，充滿攀岩感。", "notice": null}, {"name": "孝子山", "county": "新北市", "township": "平溪區", "region": "北部", "lat": 25.02432, "lng": 121.73906, "difficulty": 1, "distanceKm": 1.5, "durationHours": "不到0.5小時", "highlight": "沿陡峭岩峰鋼梯登頂，可俯瞰平溪山城與層層山稜。", "notice": null}, {"name": "觀音山硬漢嶺", "county": "新北市", "township": "八里區", "region": "北部", "lat": 25.13455, "lng": 121.4239, "difficulty": 1, "distanceKm": 1.6, "durationHours": "單程約1小時", "highlight": "沿石階登上海拔616公尺的硬漢嶺，可眺望淡水河一帶。", "notice": null}, {"name": "鳶山", "county": "新北市", "township": "三峽區", "region": "北部", "lat": 24.93123, "lng": 121.35534, "difficulty": 1, "distanceKm": 2, "durationHours": "當天來回約53分鐘", "highlight": "三峽的輕鬆小百岳路線，可順訪光復紀念鐘。", "notice": null}, {"name": "東眼山", "county": "桃園市", "township": "復興區", "region": "北部", "lat": 24.8316, "lng": 121.40874, "difficulty": 1, "distanceKm": 4, "durationHours": "約2小時", "highlight": "漫步高聳柳杉林，登東眼山可遠眺桃園、大台北與台北101。", "notice": null}, {"name": "拉拉山巨木步道", "county": "桃園市", "township": "復興區", "region": "北部", "lat": 24.71072, "lng": 121.43338, "difficulty": 2, "distanceKm": 4, "durationHours": "整圈約3小時", "highlight": "環繞檜木林探訪24棵神木，感受巨木群的震撼。", "notice": null}, {"name": "虎頭山", "county": "桃園市", "township": "桃園區", "region": "北部", "lat": 25.00204, "lng": 121.32735, "difficulty": 1, "distanceKm": 4.8, "durationHours": "約1.5～2小時", "highlight": "桃園市區旁的都市綠肺，有高架木棧道與寬平步道。", "notice": null}, {"name": "溪洲山", "county": "桃園市", "township": "大溪區", "region": "北部", "lat": 24.81518, "lng": 121.25167, "difficulty": 2, "distanceKm": 7.6, "durationHours": "約3.5～4.5小時", "highlight": "林蔭稜線登頂後可俯瞰石門水庫、大漢溪與桃園台地。", "notice": null}, {"name": "十八尖山", "county": "新竹市", "township": "東區", "region": "北部", "lat": 24.79258, "lng": 120.98458, "difficulty": 1, "distanceKm": 3.7, "durationHours": "約1～1.5小時", "highlight": "新竹市區平緩環狀步道，可挑戰322階好漢坡。", "notice": null}, {"name": "霞喀羅古道", "county": "新竹縣", "township": "尖石鄉・五峰鄉", "region": "北部", "lat": 24.58394, "lng": 121.13736, "difficulty": 3, "distanceKm": 22, "durationHours": null, "highlight": "沿途可見日治時期駐在所、碉堡與砲台等遺址，是兼具泰雅族部落歷史與山林景觀的古道。", "notice": null}, {"name": "司馬庫斯巨木步道", "county": "新竹縣", "township": "尖石鄉", "region": "北部", "lat": 24.57909, "lng": 121.3351, "difficulty": 2, "distanceKm": 11, "durationHours": "約5～6小時", "highlight": "深入泰雅族司馬庫斯部落，探訪以千年紅檜聞名的巨木群。", "notice": null}, {"name": "五指山", "county": "新竹縣", "township": "竹東鎮", "region": "北部", "lat": 24.6652, "lng": 121.10597, "difficulty": 2, "distanceKm": 2.3, "durationHours": "約2小時", "highlight": "五座山頭如五指並列，柳杉林與廟宇間可眺望峨眉、北埔與新竹。", "notice": null}, {"name": "加里山", "county": "苗栗縣", "township": "南庄鄉", "region": "北部", "lat": 24.52708, "lng": 121.02473, "difficulty": 3, "distanceKm": 6.8, "durationHours": "鹿場原路來回約6～7小時", "highlight": "有台版富士山之稱，沿柳杉林過風美溪登頂一等三角點。", "notice": "大坪支線登山口廁所相關作業期間，請留意現場公告。"}, {"name": "跑馬古道", "county": "宜蘭縣", "township": "礁溪鄉", "region": "北部", "lat": 24.82716, "lng": 121.7631, "difficulty": 2, "distanceKm": 5, "durationHours": "單程約2小時15分鐘", "highlight": "淡蘭古道南路段可眺望龜山島，並保留早期運輸的圓木枕與木馬。", "notice": null}, {"name": "林美石磐步道", "county": "宜蘭縣", "township": "礁溪鄉", "region": "北部", "lat": 24.82012, "lng": 121.73413, "difficulty": 1, "distanceKm": 1.7, "durationHours": "約1至1.5小時", "highlight": "沿得子口溪溪谷欣賞石磐瀑布與峽谷景觀，享有「宜蘭小太魯閣」之稱。", "notice": "目前部分開放，出發前請確認開放範圍。"}, {"name": "見晴懷古步道", "county": "宜蘭縣", "township": "大同鄉", "region": "北部", "lat": 24.49352, "lng": 121.53612, "difficulty": 1, "distanceKm": 0.9, "durationHours": "約20分鐘", "highlight": "沿舊太平山森林鐵路鐵軌前行，可見懸空架高鐵路遺跡，天晴時可眺望蘭陽平原與聖稜線。", "notice": "目前部分開放，出發前請確認開放範圍。"}, {"name": "翠峰湖步道", "county": "宜蘭縣", "township": "大同鄉", "region": "北部", "lat": 24.5316, "lng": 121.52392, "difficulty": 2, "distanceKm": 3.95, "durationHours": "約2.5小時", "highlight": "環繞翠峰湖而行，從東口步行約10分鐘即可抵達觀湖平台欣賞湖景。", "notice": "入口實施200輛小型車動態總量管制，前往前請留意翠峰景觀道路開放時段。"}, {"name": "七星嶺步道", "county": "宜蘭縣", "township": "蘇澳鎮", "region": "北部", "lat": 24.59637, "lng": 121.85095, "difficulty": 2, "distanceKm": 4.7, "durationHours": "約70分鐘", "highlight": "站在嶺上可俯瞰蘇澳港、太平洋、龜山島與蘭陽平原，並鄰近無尾港濕地。", "notice": null}, {"name": "槓子寮山", "county": "基隆市", "township": "信義區", "region": "北部", "lat": 25.143, "lng": 121.77591, "difficulty": 2, "distanceKm": 5.5, "durationHours": "約2.5小時", "highlight": "可探訪保存完整的槓子寮砲台古蹟，並俯瞰基隆嶼與八斗子漁港全貌。", "notice": null}, {"name": "紅淡山", "county": "基隆市", "township": "仁愛區", "region": "北部", "lat": 25.11972, "lng": 121.74321, "difficulty": 2, "distanceKm": 3.8, "durationHours": "約1小時", "highlight": "林蔭茂密的市區近郊步道，山頂可賞日出，沿途可賞鳥並享受森林浴。", "notice": null}, {"name": "望幽谷步道", "county": "基隆市", "township": "中正區", "region": "北部", "lat": 25.14568, "lng": 121.7977, "difficulty": 3, "distanceKm": 1, "durationHours": "約40分鐘", "highlight": "爬上階梯可眺望八斗子漁港、翠綠山谷與海灣景色。", "notice": null}, {"name": "大坑五號步道", "county": "台中市", "township": "北屯區", "region": "中部", "lat": 24.20298, "lng": 120.75942, "difficulty": 4, "distanceKm": 1.4, "durationHours": "約2至3小時", "highlight": "沿稜線連續陡梯與拉繩爬升，是大坑步道群中具挑戰性的健行路線。", "notice": null}, {"name": "頭嵙山", "county": "台中市", "township": "北屯區", "region": "中部", "lat": 24.19272, "lng": 120.79663, "difficulty": 3, "distanceKm": 5.54, "durationHours": "約1.5～2.5小時", "highlight": "以圓木步道聞名而有「台中萬里長城」之稱，山頂可俯瞰台中市區與周邊山區。", "notice": null}, {"name": "鳶嘴山", "county": "台中市", "township": "和平區", "region": "中部", "lat": 24.2747, "lng": 120.99677, "difficulty": 3, "distanceKm": 15.2, "durationHours": "約80分鐘", "highlight": "以險峻危崖與需手腳並用的岩棱攀爬聞名，沿途峭壁綿延、景觀秀麗。", "notice": "稍來小雪山國家步道8至10K因施工封閉，目前部分開放，請預先調整路線。"}, {"name": "稍來山", "county": "台中市", "township": "和平區", "region": "中部", "lat": null, "lng": null, "difficulty": 2, "distanceKm": 3.8, "durationHours": "約3小時", "highlight": "秋季台灣紅榨槭染紅山巒，登上瞭望台可眺望鳶嘴山雄姿。", "notice": "稍來小雪山國家步道8至10K因施工封閉，目前部分開放，請預先調整路線。"}, {"name": "八仙山", "county": "台中市", "township": "和平區", "region": "中部", "lat": 24.19682, "lng": 121.00826, "difficulty": 3, "distanceKm": 6, "durationHours": "來回約8小時", "highlight": "為谷關七雄之首，全程林蔭遮蔽，可欣賞針闊葉混合林四季變化的景色。", "notice": null}, {"name": "馬崙山", "county": "台中市", "township": "和平區", "region": "中部", "lat": 24.1972, "lng": 121.01834, "difficulty": 3, "distanceKm": 3, "durationHours": null, "highlight": "二葉松夾道、松針與楓葉鋪地，秋季如紅地毯，展望平台可俯瞰谷關風光。", "notice": "目前部分開放，出發前請確認開放範圍。"}, {"name": "東卯山", "county": "台中市", "township": "和平區", "region": "中部", "lat": 24.17059, "lng": 120.94132, "difficulty": 2, "distanceKm": 6.5, "durationHours": null, "highlight": "山頂腹地寬廣且視野達360度，可遠眺松鶴部落及周邊群山稜脈。", "notice": null}, {"name": "萬里長城步道", "county": "台中市", "township": "大肚區", "region": "中部", "lat": 24.15418, "lng": 120.56495, "difficulty": 2, "distanceKm": 2.7, "durationHours": "約20分鐘", "highlight": "步道蜿蜒於大肚山台地稜線宛如長城，林蔭舒適並可眺望台中海線平原。", "notice": null}, {"name": "鰲峰山步道", "county": "台中市", "township": "清水區", "region": "中部", "lat": 24.27234, "lng": 120.58268, "difficulty": null, "distanceKm": null, "durationHours": null, "highlight": "鰲峰山觀景平台是欣賞台中港夜景的佳處，園區還有玉帶橋與陽光草坪。", "notice": null}, {"name": "合歡東峰", "county": "南投縣", "township": "仁愛鄉", "region": "中部", "lat": 24.13359, "lng": 121.27153, "difficulty": 3, "distanceKm": 1.056, "durationHours": "約1.5～2小時", "highlight": "每年5至6月玉山杜鵑形成桃紅花海，沿途還可見昔日滑雪訓練場的廢棄纜車轉運站。", "notice": null}, {"name": "合歡北峰", "county": "南投縣", "township": "仁愛鄉", "region": "中部", "lat": null, "lng": null, "difficulty": 3, "distanceKm": 2.387, "durationHours": "往返約3.5～4小時", "highlight": "沿無遮蔭的稜線陡上合歡群峰最高點。", "notice": null}, {"name": "合歡石門山", "county": "南投縣", "township": "仁愛鄉", "region": "中部", "lat": 24.11248, "lng": 121.22529, "difficulty": 1, "distanceKm": 1.568, "durationHours": "約1小時", "highlight": "山勢和緩、山頂平坦開闊，可欣賞大草原並遠眺奇萊、屏風與合歡群峰。", "notice": null}, {"name": "奧萬大步道", "county": "南投縣", "township": "仁愛鄉", "region": "中部", "lat": 23.95363, "lng": 121.17697, "difficulty": null, "distanceKm": 1.8, "durationHours": "約30分鐘", "highlight": "", "notice": null}, {"name": "溪頭森林步道", "county": "南投縣", "township": "鹿谷鄉", "region": "中部", "lat": 23.67247, "lng": 120.79656, "difficulty": null, "distanceKm": 25, "durationHours": "約366分鐘", "highlight": "", "notice": null}, {"name": "杉林溪步道", "county": "南投縣", "township": "竹山鎮", "region": "中部", "lat": 23.63962, "lng": 120.79205, "difficulty": null, "distanceKm": 3, "durationHours": "約1小時", "highlight": "", "notice": null}, {"name": "涵碧步道", "county": "南投縣", "township": "魚池鄉", "region": "中部", "lat": 23.87537, "lng": 120.91912, "difficulty": null, "distanceKm": 2, "durationHours": "約1小時", "highlight": "", "notice": null}, {"name": "集集大山", "county": "南投縣", "township": "集集鎮", "region": "中部", "lat": null, "lng": null, "difficulty": null, "distanceKm": 14.35, "durationHours": "約1小時", "highlight": "", "notice": null}, {"name": "九份二山", "county": "南投縣", "township": "國姓鄉", "region": "中部", "lat": 23.94817, "lng": 120.85164, "difficulty": null, "distanceKm": 1.9, "durationHours": "約30分鐘", "highlight": "", "notice": null}, {"name": "八卦山步道", "county": "彰化縣", "township": "彰化市", "region": "中部", "lat": 24.07697, "lng": 120.54931, "difficulty": null, "distanceKm": 1.75, "durationHours": "約1小時", "highlight": "", "notice": null}, {"name": "田中森林步道", "county": "彰化縣", "township": "田中鎮", "region": "中部", "lat": null, "lng": null, "difficulty": null, "distanceKm": 2.5, "durationHours": "約1～2小時", "highlight": "", "notice": null}, {"name": "石壁步道", "county": "雲林縣", "township": "古坑鄉", "region": "中部", "lat": 23.61865, "lng": 120.72048, "difficulty": null, "distanceKm": 5, "durationHours": "約1.5小時", "highlight": "", "notice": null}, {"name": "特富野古道", "county": "嘉義縣", "township": "阿里山鄉", "region": "南部", "lat": 23.4659, "lng": 120.76058, "difficulty": null, "distanceKm": 6.32, "durationHours": "約3小時", "highlight": "", "notice": null}, {"name": "奮起湖大凍山", "county": "嘉義縣", "township": "竹崎鄉", "region": "南部", "lat": 23.50002, "lng": 120.71235, "difficulty": null, "distanceKm": 7.1, "durationHours": "約4小時", "highlight": "", "notice": null}, {"name": "二延平步道", "county": "嘉義縣", "township": "番路鄉", "region": "南部", "lat": 23.42969, "lng": 120.66072, "difficulty": null, "distanceKm": 1.1, "durationHours": "約20分鐘", "highlight": "", "notice": null}, {"name": "太平雲梯步道", "county": "嘉義縣", "township": "梅山鄉", "region": "南部", "lat": 23.56, "lng": 120.60164, "difficulty": null, "distanceKm": 1, "durationHours": "約20分鐘", "highlight": "", "notice": null}, {"name": "獨立山步道", "county": "嘉義縣", "township": "竹崎鄉", "region": "南部", "lat": 23.53386, "lng": 120.55967, "difficulty": null, "distanceKm": 5, "durationHours": "約30分鐘", "highlight": "", "notice": null}, {"name": "阿里山巨木步道", "county": "嘉義縣", "township": "阿里山鄉", "region": "南部", "lat": 23.5166, "lng": 120.81048, "difficulty": null, "distanceKm": 1.1, "durationHours": "約40分鐘", "highlight": "", "notice": null}, {"name": "塔山步道", "county": "嘉義縣", "township": "阿里山鄉", "region": "南部", "lat": 23.51014, "lng": 120.8041, "difficulty": null, "distanceKm": 3.5, "durationHours": "約4小時", "highlight": "", "notice": null}, {"name": "梅嶺步道", "county": "台南市", "township": "楠西區", "region": "南部", "lat": 23.18069, "lng": 120.56084, "difficulty": null, "distanceKm": 1.6, "durationHours": "約1.5小時", "highlight": "", "notice": null}, {"name": "新化林場步道", "county": "台南市", "township": "新化區", "region": "南部", "lat": 23.02401, "lng": 120.35316, "difficulty": null, "distanceKm": 6, "durationHours": "約25分鐘", "highlight": "", "notice": null}, {"name": "烏山步道", "county": "台南市", "township": "南化區", "region": "南部", "lat": 23.01457, "lng": 120.4773, "difficulty": null, "distanceKm": 4.5, "durationHours": "約3.5小時", "highlight": "", "notice": null}, {"name": "半屏山", "county": "高雄市", "township": "左營區", "region": "南部", "lat": 22.69342, "lng": 120.30297, "difficulty": null, "distanceKm": 2.5, "durationHours": "約1.5小時", "highlight": "", "notice": null}, {"name": "旗尾山", "county": "高雄市", "township": "旗山區", "region": "南部", "lat": 22.89482, "lng": 120.49043, "difficulty": null, "distanceKm": 3.5, "durationHours": "約2.5小時", "highlight": "", "notice": null}, {"name": "藤枝森林步道", "county": "高雄市", "township": "桃源區", "region": "南部", "lat": 23.06771, "lng": 120.75478, "difficulty": null, "distanceKm": 20, "durationHours": "約50分鐘", "highlight": "", "notice": null}, {"name": "大崗山", "county": "高雄市", "township": "阿蓮區", "region": "南部", "lat": 22.85901, "lng": 120.32438, "difficulty": null, "distanceKm": 3.8, "durationHours": "約2小時", "highlight": "", "notice": null}, {"name": "雞冠山", "county": "高雄市", "township": "燕巢區", "region": "南部", "lat": 22.80601, "lng": 120.39847, "difficulty": null, "distanceKm": null, "durationHours": null, "highlight": null, "notice": null}, {"name": "里龍山", "county": "屏東縣", "township": "獅子鄉", "region": "南部", "lat": 22.1789, "lng": 120.71008, "difficulty": null, "distanceKm": 1.5, "durationHours": "約50分鐘", "highlight": "", "notice": null}, {"name": "笠頂山", "county": "屏東縣", "township": "瑪家鄉", "region": "南部", "lat": 22.65193, "lng": 120.62992, "difficulty": null, "distanceKm": 2.2, "durationHours": "約3小時", "highlight": "", "notice": null}, {"name": "尾寮山", "county": "屏東縣", "township": "高樹鄉", "region": "南部", "lat": 22.86462, "lng": 120.62799, "difficulty": null, "distanceKm": null, "durationHours": null, "highlight": null, "notice": null}, {"name": "浸水營古道", "county": "屏東縣", "township": "春日鄉", "region": "南部", "lat": null, "lng": null, "difficulty": null, "distanceKm": 2.7, "durationHours": "約6～8小時", "highlight": "", "notice": null}, {"name": "社頂步道", "county": "屏東縣", "township": "恆春鎮", "region": "南部", "lat": 21.95327, "lng": 120.82155, "difficulty": null, "distanceKm": 3, "durationHours": "約1.5小時", "highlight": "", "notice": null}, {"name": "龍坑步道", "county": "屏東縣", "township": "恆春鎮", "region": "南部", "lat": 21.90078, "lng": 120.86482, "difficulty": null, "distanceKm": 1.2, "durationHours": "約1.5～2小時", "highlight": "", "notice": null}, {"name": "關山步道", "county": "屏東縣", "township": "恆春鎮", "region": "南部", "lat": 21.99435, "lng": 120.74598, "difficulty": null, "distanceKm": null, "durationHours": null, "highlight": null, "notice": null}, {"name": "燕子口步道", "county": "花蓮縣", "township": "秀林鄉", "region": "東部", "lat": 24.07947, "lng": 121.60935, "difficulty": null, "distanceKm": 1.2, "durationHours": "約30分鐘", "highlight": "", "notice": null}, {"name": "白楊步道", "county": "花蓮縣", "township": "秀林鄉", "region": "東部", "lat": 24.18073, "lng": 121.48457, "difficulty": null, "distanceKm": 2.1, "durationHours": "約3.5小時", "highlight": "", "notice": null}, {"name": "綠水步道", "county": "花蓮縣", "township": "秀林鄉", "region": "東部", "lat": 24.15827, "lng": 121.62299, "difficulty": null, "distanceKm": 1.97, "durationHours": "約1小時", "highlight": "", "notice": null}, {"name": "錐麓古道", "county": "花蓮縣", "township": "秀林鄉", "region": "東部", "lat": 24.17264, "lng": 121.56653, "difficulty": null, "distanceKm": 6.2, "durationHours": "約30分鐘", "highlight": "", "notice": null}, {"name": "美崙山步道", "county": "花蓮縣", "township": "花蓮市", "region": "東部", "lat": 23.99162, "lng": 121.61309, "difficulty": null, "distanceKm": 3, "durationHours": "約20分鐘", "highlight": "", "notice": null}, {"name": "佐倉步道", "county": "花蓮縣", "township": "花蓮市", "region": "東部", "lat": 24.01568, "lng": 121.58279, "difficulty": null, "distanceKm": 3.95, "durationHours": "約1～1.5小時", "highlight": "", "notice": null}, {"name": "鯉魚山步道", "county": "花蓮縣", "township": "壽豐鄉", "region": "東部", "lat": 23.92219, "lng": 121.50671, "difficulty": null, "distanceKm": null, "durationHours": null, "highlight": null, "notice": null}, {"name": "林田山步道", "county": "花蓮縣", "township": "鳳林鎮", "region": "東部", "lat": 23.71832, "lng": 121.40197, "difficulty": null, "distanceKm": null, "durationHours": null, "highlight": null, "notice": null}, {"name": "赤科山步道", "county": "花蓮縣", "township": "玉里鎮", "region": "東部", "lat": 23.39116, "lng": 121.37468, "difficulty": null, "distanceKm": 22, "durationHours": "約49分鐘", "highlight": "", "notice": null}, {"name": "六十石山步道", "county": "花蓮縣", "township": "富里鄉", "region": "東部", "lat": 23.22424, "lng": 121.31347, "difficulty": null, "distanceKm": 2, "durationHours": "約2小時", "highlight": "", "notice": null}, {"name": "安通越嶺古道", "county": "花蓮縣", "township": "玉里鎮", "region": "東部", "lat": 23.28102, "lng": 121.34114, "difficulty": null, "distanceKm": null, "durationHours": null, "highlight": null, "notice": null}, {"name": "都蘭山步道", "county": "台東縣", "township": "東河鄉", "region": "東部", "lat": 22.87329, "lng": 121.17831, "difficulty": null, "distanceKm": 7.6, "durationHours": "約5～6小時", "highlight": "", "notice": null}, {"name": "知本森林步道", "county": "台東縣", "township": "卑南鄉", "region": "東部", "lat": 22.68687, "lng": 120.99217, "difficulty": null, "distanceKm": 1.82, "durationHours": "約40分鐘", "highlight": "", "notice": null}, {"name": "金針山步道", "county": "台東縣", "township": "太麻里鄉", "region": "東部", "lat": 22.61503, "lng": 120.99336, "difficulty": null, "distanceKm": 1.2, "durationHours": "約3小時", "highlight": "", "notice": null}, {"name": "鹿野龍田步道", "county": "台東縣", "township": "鹿野鄉", "region": "東部", "lat": 22.90432, "lng": 121.11998, "difficulty": null, "distanceKm": 7.2, "durationHours": "約8～9小時", "highlight": "", "notice": null}, {"name": "大坡池步道", "county": "台東縣", "township": "池上鄉", "region": "東部", "lat": 23.11993, "lng": 121.22238, "difficulty": null, "distanceKm": 11.86, "durationHours": "約20分鐘", "highlight": "", "notice": null}, {"name": "嘉明湖步道", "county": "台東縣", "township": "海端鄉", "region": "東部", "lat": 23.2714, "lng": 120.97467, "difficulty": null, "distanceKm": 5, "durationHours": "約3小時", "highlight": "", "notice": null}, {"name": "向陽山步道", "county": "台東縣", "township": "海端鄉", "region": "東部", "lat": 23.2714, "lng": 120.97467, "difficulty": null, "distanceKm": 13, "durationHours": "約1.5小時", "highlight": "", "notice": null}, {"name": "綠島觀海步道", "county": "台東縣", "township": "綠島鄉", "region": "東部", "lat": null, "lng": null, "difficulty": null, "distanceKm": 0.22, "durationHours": "約20分鐘", "highlight": "", "notice": null}, {"name": "蘭嶼大天池步道", "county": "台東縣", "township": "蘭嶼鄉", "region": "東部", "lat": null, "lng": null, "difficulty": null, "distanceKm": 2, "durationHours": "約2小時20分鐘", "highlight": "", "notice": null}, {"name": "麒麟山步道", "county": "金門縣", "township": "烈嶼鄉", "region": "離島", "lat": 24.42772, "lng": 118.24958, "difficulty": null, "distanceKm": null, "durationHours": null, "highlight": null, "notice": null}, {"name": "雲台山步道", "county": "連江縣", "township": "南竿鄉", "region": "離島", "lat": 26.14218, "lng": 119.92811, "difficulty": null, "distanceKm": 1.2, "durationHours": "約15分鐘", "highlight": "", "notice": null}, {"name": "北海坑道步道", "county": "連江縣", "township": "南竿鄉", "region": "離島", "lat": 26.1464, "lng": 119.92812, "difficulty": null, "distanceKm": 0.7, "durationHours": "約30分鐘", "highlight": "", "notice": null}, {"name": "安東坑道步道", "county": "連江縣", "township": "東引鄉", "region": "離島", "lat": 26.3647, "lng": 120.49358, "difficulty": null, "distanceKm": 0.26, "durationHours": "約15分鐘", "highlight": "", "notice": null}, {"name": "蛇頭山步道", "county": "澎湖縣", "township": "馬公市", "region": "離島", "lat": 23.55103, "lng": 119.54718, "difficulty": null, "distanceKm": 0.5, "durationHours": "約20分鐘", "highlight": "", "notice": null}, {"name": "西台古堡步道", "county": "澎湖縣", "township": "西嶼鄉", "region": "離島", "lat": 23.56709, "lng": 119.49005, "difficulty": null, "distanceKm": null, "durationHours": null, "highlight": null, "notice": null}];
+var SHEET_TITLE = "登山計畫小秘書-個人紀錄";
+var HEADER = ["id","type","trail","date","depart","origin","transport","status","rating","note","actualMinutes","updatedAt"];
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert("本機儲存失敗："+e.message)}}
+var items = load("hs_items",[]);           // plans + records, status: plan|done
+var profile = load("hs_profile",{origin:"新竹",transport:"transit",depart:"06:00",diff:3});
+function persist(){save("hs_items",items)}
+function findTrail(name){for(var i=0;i<TRAILS.length;i++)if(TRAILS[i].name===name)return TRAILS[i];return null}
+function mapLink(t){var q=t.lat? (t.lat+","+t.lng) : encodeURIComponent(t.name+" "+(t.county||""));return "https://www.google.com/maps/search/?api=1&query="+q}
+function trailHtml(t,extra){
+  var meta=[t.county,t.township,t.region].filter(Boolean).join("・");
+  var facts=[];
+  if(t.distanceKm)facts.push(t.distanceKm+" km");
+  if(t.durationHours)facts.push(esc(t.durationHours));
+  if(t.difficulty)facts.push("難度 "+t.difficulty);
+  var h='<div class="trail"><div class="n">'+esc(t.name)+(extra||"")+'</div><div class="meta">'+esc(meta)+(facts.length?"｜"+facts.join("｜"):"")+'</div>';
+  if(t.highlight)h+='<div class="meta">'+esc(t.highlight)+'</div>';
+  if(t.notice)h+='<div class="notice">⚠ '+esc(t.notice)+'</div>';
+  h+='<div class="meta"><a href="'+mapLink(t)+'" target="_blank" rel="noopener">Google 地圖</a>　<a href="#" data-plan="'+esc(t.name)+'">排進計畫</a></div></div>';
+  return h;
+}
+document.addEventListener("click",function(e){
+  var a=e.target.closest?e.target.closest("[data-plan]"):null;
+  if(a){e.preventDefault();$("p-trail").value=a.getAttribute("data-plan");showPlanInfo();window.scrollTo({top:0,behavior:"smooth"});}
+});
+/* catalog */
+var shown=8;
+function filtered(){
+  var q=$("q").value.trim(),r=$("region").value;
+  return TRAILS.filter(function(t){
+    if(r&&t.region!==r)return false;
+    if(q&&(t.name+t.county+t.township).indexOf(q)<0)return false;
+    return true;
+  });
+}
+function renderCatalog(){
+  var list=filtered();
+  $("catalog-cnt").textContent="共 "+TRAILS.length+" 條"+(list.length!==TRAILS.length?"，符合 "+list.length+" 條":"");
+  $("catalog-list").innerHTML=list.slice(0,shown).map(function(t){return trailHtml(t)}).join("")||'<p class="meta">沒有符合的步道。</p>';
+  $("btn-more").style.display=list.length>shown?"":"none";
+  $("btn-more").textContent="再顯示 12 條（還有 "+(list.length-shown)+" 條）";
+}
+$("q").addEventListener("input",function(){shown=8;renderCatalog()});
+$("region").addEventListener("change",function(){shown=8;renderCatalog()});
+$("btn-more").addEventListener("click",function(){shown+=12;renderCatalog()});
+$("trail-names").innerHTML=TRAILS.map(function(t){return '<option value="'+esc(t.name)+'">'}).join("");
+/* plan form */
+function showPlanInfo(){
+  var t=findTrail($("p-trail").value.trim());
+  $("p-info").innerHTML=t?trailHtml(t):"";
+}
+$("p-trail").addEventListener("input",showPlanInfo);
+$("btn-save-plan").addEventListener("click",function(){
+  var name=$("p-trail").value.trim();
+  if(!name){alert("先輸入步道名稱");return}
+  items.unshift({id:"i"+Date.now(),type:"plan",trail:name,date:$("p-date").value,depart:$("p-depart").value,origin:$("p-origin").value,transport:$("p-transport").value,status:"plan",rating:"",note:"",actualMinutes:"",updatedAt:new Date().toISOString()});
+  persist();renderItems();$("cat-plans").open=true;
+  alert("計畫已存本機。需要備份時展開「連接 Google 帳號」同步。");
+});
+/* plans & records */
+function itemHtml(it){
+  var h='<div class="trail"><div class="n">'+esc(it.trail)+'</div><div class="meta">'+
+    [it.date,it.depart,it.origin].filter(Boolean).map(esc).join("｜")+'</div>';
+  if(it.status==="done"){
+    h+='<div class="meta">'+(it.rating?"評分 "+"★".repeat(+it.rating)+"　":"")+(it.actualMinutes?"實際 "+esc(it.actualMinutes)+" 分鐘":"")+'</div>';
+    if(it.note)h+='<div class="meta">'+esc(it.note)+'</div>';
+  }else{
+    h+='<div><button class="small" data-done="'+it.id+'">走完了，記錄</button> <button class="small ghost" data-del="'+it.id+'">刪除</button></div>'+
+       '<div class="hidden" id="rec-'+it.id+'"><label>評分（1–5）</label><input type="number" min="1" max="5" id="rating-'+it.id+'">'+
+       '<label>實際耗時（分鐘）</label><input type="number" min="0" id="mins-'+it.id+'">'+
+       '<label>心得筆記</label><textarea id="note-'+it.id+'" rows="2"></textarea>'+
+       '<button class="small" data-save-rec="'+it.id+'">儲存紀錄（存本機）</button></div>';
+  }
+  if(it.status==="done")h+='<div><button class="small ghost" data-del="'+it.id+'">刪除</button></div>';
+  return h+"</div>";
+}
+function renderItems(){
+  var plans=items.filter(function(i){return i.status!=="done"});
+  var recs=items.filter(function(i){return i.status==="done"});
+  $("plans-cnt").textContent=plans.length+" 筆";
+  $("records-cnt").textContent=recs.length+" 筆";
+  $("plans-list").innerHTML=plans.map(itemHtml).join("")||'<p class="meta">還沒有計畫，在上方「規劃一趟」新增。</p>';
+  $("records-list").innerHTML=recs.map(itemHtml).join("")||'<p class="meta">還沒有紀錄。走完一趟後在計畫裡按「走完了，記錄」。</p>';
+}
+document.addEventListener("click",function(e){
+  var b=e.target.closest?e.target.closest("[data-done],[data-del],[data-save-rec]"):null;
+  if(!b)return;
+  if(b.hasAttribute("data-done")){$("rec-"+b.getAttribute("data-done")).classList.toggle("hidden")}
+  if(b.hasAttribute("data-del")){
+    if(!confirm("刪除這一筆？（只刪本機，Drive 上的要同步後才會跟著刪）"))return;
+    var id=b.getAttribute("data-del");items=items.filter(function(i){return i.id!==id});persist();renderItems();
+  }
+  if(b.hasAttribute("data-save-rec")){
+    var id2=b.getAttribute("data-save-rec");
+    items.forEach(function(i){if(i.id===id2){i.status="done";i.rating=$("rating-"+id2).value;i.actualMinutes=$("mins-"+id2).value;i.note=$("note-"+id2).value;i.updatedAt=new Date().toISOString()}});
+    persist();renderItems();$("cat-records").open=true;
+  }
+});
+/* habits */
+function applyProfile(){
+  $("h-origin").value=profile.origin;$("h-transport").value=profile.transport;
+  $("h-depart").value=profile.depart;$("h-diff").value=profile.diff;
+  $("p-origin").value=profile.origin;$("p-transport").value=profile.transport;$("p-depart").value=profile.depart;
+}
+$("btn-save-habits").addEventListener("click",function(){
+  profile={origin:$("h-origin").value,transport:$("h-transport").value,depart:$("h-depart").value,diff:$("h-diff").value};
+  save("hs_profile",profile);applyProfile();alert("習慣已存本機。");
+});
+/* nearby */
+function haversine(a,b,c,d){var R=6371,r=Math.PI/180;var x=(c-a)*r,y=(d-b)*r;var s=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)*Math.sin(y/2);return 2*R*Math.asin(Math.sqrt(s))}
+function showNearby(lat,lng,label){
+  var list=TRAILS.filter(function(t){return t.lat}).map(function(t){
+    return {t:t,d:haversine(lat,lng,t.lat,t.lng)};
+  }).sort(function(a,b){return a.d-b.d}).slice(0,6);
+  $("nearby-list").innerHTML='<p class="meta">'+esc(label)+'（直線距離，位置只在手機上計算、不上傳）</p>'+
+    list.map(function(x){return trailHtml(x.t,' <span class="meta">'+x.d.toFixed(1)+' km</span>')}).join("");
+}
+$("btn-gps").addEventListener("click",function(){
+  if(!navigator.geolocation){alert("這支手機不支援定位，請用手動鄉鎮。");return}
+  navigator.geolocation.getCurrentPosition(function(p){
+    showNearby(p.coords.latitude,p.coords.longitude,"依目前位置最近的 6 條");
+  },function(){
+    navigator.geolocation.getCurrentPosition(function(p){
+      showNearby(p.coords.latitude,p.coords.longitude,"依網路位置最近的 6 條");
+    },function(){alert("定位失敗，請改用手動輸入鄉鎮。")},{timeout:8000});
+  },{enableHighAccuracy:true,timeout:8000});
+});
+$("btn-town").addEventListener("click",function(){
+  var q=$("near-town").value.trim();if(!q)return;
+  var hit=TRAILS.filter(function(t){return t.lat&&((t.township||"").indexOf(q)>=0||(t.county||"").indexOf(q)>=0)});
+  if(!hit.length){$("nearby-list").innerHTML='<p class="meta">目錄裡找不到「'+esc(q)+'」的步道，換個鄉鎮名試試。</p>';return}
+  var lat=hit.reduce(function(s,t){return s+t.lat},0)/hit.length;
+  var lng=hit.reduce(function(s,t){return s+t.lng},0)/hit.length;
+  showNearby(lat,lng,"以「"+q+"」目錄步道位置近似，最近的 6 條");
+});
+/* Google connect (only when user asks) */
+var g={token:null,email:null,sheetId:null,sheetUrl:null};
+function glog(m){$("glog").textContent+=m+"\n"}
+$("origin-hint").textContent=location.origin;
+$("client-id").value=load("hs_client_id","");
+$("client-id").addEventListener("change",function(){save("hs_client_id",$("client-id").value.trim())});
+function apiFetch(url,options){
+  options=options||{};
+  options.headers=Object.assign({"Authorization":"Bearer "+g.token,"Content-Type":"application/json"},options.headers||{});
+  return fetch(url,options).then(function(res){
+    return res.json().catch(function(){return{}}).then(function(body){
+      if(!res.ok)throw new Error((body.error&&body.error.message)||("HTTP "+res.status));
+      return body;
+    });
+  });
+}
+function waitGis(cb,n){
+  if(window.google&&google.accounts&&google.accounts.oauth2){cb();return}
+  if((n||0)>40){glog("Google 登入程式載入失敗，檢查網路後重新整理。");return}
+  setTimeout(function(){waitGis(cb,(n||0)+1)},250);
+}
+$("btn-login").addEventListener("click",function(){
+  var cid=$("client-id").value.trim();save("hs_client_id",cid);
+  if(!cid){alert("先貼上 OAuth Client ID（申請步驟見上方連結）。");$("client-id").focus();return}
+  if(!/\.apps\.googleusercontent\.com$/.test(cid)){alert("Client ID 格式看起來不對，通常以 .apps.googleusercontent.com 結尾。");return}
+  glog("開啟 Google 登入…");
+  waitGis(function(){
+    var tc=google.accounts.oauth2.initTokenClient({
+      client_id:cid,
+      scope:"openid email profile https://www.googleapis.com/auth/drive.file",
+      callback:function(resp){
+        if(resp.error){glog("登入未完成："+resp.error+"。若是 origin_mismatch，代表 "+location.origin+" 還沒登記進 Client ID 的已授權 JavaScript 來源。");return}
+        g.token=resp.access_token;glog("登入成功（權杖只放記憶體，關頁即失效）。");afterLogin();
+      },
+      error_callback:function(err){glog("登入視窗出問題："+(err&&err.type?err.type:"unknown"))}
+    });
+    tc.requestAccessToken({prompt:"select_account"});
+  });
+});
+function afterLogin(){
+  apiFetch("https://www.googleapis.com/oauth2/v3/userinfo").then(function(info){
+    g.email=info.email||"";
+    $("identity").textContent="已登入："+(info.name||"")+"（"+g.email+"）——紀錄會存在這個帳號的 Drive。";
+    $("btn-logout").classList.remove("hidden");$("sync-row").classList.remove("hidden");
+    var b=$("storage-banner");b.className="banner ok";
+    b.textContent="已連接 Google（"+g.email+"）。本機資料照常可用，按「同步到我的 Drive」把計畫與紀錄備份到你自己的試算表。";
+    return findOrCreateSheet();
+  }).catch(function(e){glog("讀取帳號資訊失敗："+e.message)});
+}
+function findOrCreateSheet(){
+  var q="name='"+SHEET_TITLE+"' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false";
+  var url="https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent(q)+"&spaces=drive&fields="+encodeURIComponent("files(id,name,webViewLink)");
+  glog("在你的 Drive 找「"+SHEET_TITLE+"」…（drive.file 只看得到 App 建立的檔案）");
+  return apiFetch(url).then(function(body){
+    if(body.files&&body.files.length){
+      g.sheetId=body.files[0].id;g.sheetUrl=body.files[0].webViewLink||("https://docs.google.com/spreadsheets/d/"+g.sheetId+"/edit");
+      glog("找到既有的試算表。");showSheetLink();return;
+    }
+    glog("還沒有，建一份新的…");
+    return apiFetch("https://sheets.googleapis.com/v4/spreadsheets",{method:"POST",body:JSON.stringify({
+      properties:{title:SHEET_TITLE},
+      sheets:[{properties:{title:"records",gridProperties:{frozenRowCount:1}}}]
+    })}).then(function(sheet){
+      g.sheetId=sheet.spreadsheetId;g.sheetUrl=sheet.spreadsheetUrl||("https://docs.google.com/spreadsheets/d/"+g.sheetId+"/edit");
+      glog("試算表建好了，寫入欄位標題…");showSheetLink();
+      return apiFetch("https://sheets.googleapis.com/v4/spreadsheets/"+g.sheetId+"/values/records!A1:L1?valueInputOption=RAW",
+        {method:"PUT",body:JSON.stringify({values:[HEADER]})});
+    });
+  }).catch(function(e){glog("找／建試算表失敗："+e.message+"（確認 Drive API 與 Sheets API 都已啟用）")});
+}
+function showSheetLink(){$("sheet-link").innerHTML='你的試算表：<a href="'+g.sheetUrl+'" target="_blank" rel="noopener">'+esc(SHEET_TITLE)+'</a>'}
+$("btn-sync-up").addEventListener("click",function(){
+  if(!g.token||!g.sheetId){glog("還沒連接完成，先登入。");return}
+  var rows=[HEADER].concat(items.map(function(i){
+    return [i.id,i.type||"plan",i.trail,i.date||"",i.depart||"",i.origin||"",i.transport||"",i.status,i.rating||"",i.note||"",i.actualMinutes||"",i.updatedAt||""];
+  }));
+  glog("同步 "+items.length+" 筆到你的 Drive…");
+  apiFetch("https://sheets.googleapis.com/v4/spreadsheets/"+g.sheetId+"/values/records!A1:L"+rows.length+"?valueInputOption=RAW",
+    {method:"PUT",body:JSON.stringify({values:rows})})
+  .then(function(){
+    return apiFetch("https://sheets.googleapis.com/v4/spreadsheets/"+g.sheetId+"/values:batchClear",
+      {method:"POST",body:JSON.stringify({ranges:["records!A"+(rows.length+1)+":L1000"]})});
+  })
+  .then(function(){glog("同步完成，正本在你的 Drive；手機這份是離線快取。")})
+  .catch(function(e){glog("同步失敗："+e.message+"（權杖可能過期，重新登入再試）")});
+});
+$("btn-sync-down").addEventListener("click",function(){
+  if(!g.token||!g.sheetId){glog("還沒連接完成，先登入。");return}
+  glog("從你的 Drive 讀回…");
+  apiFetch("https://sheets.googleapis.com/v4/spreadsheets/"+g.sheetId+"/values/"+encodeURIComponent("records!A2:L1000"))
+  .then(function(body){
+    var remote=(body.values||[]).filter(function(v){return v[0]}).map(function(v){
+      return {id:v[0],type:v[1]||"plan",trail:v[2]||"",date:v[3]||"",depart:v[4]||"",origin:v[5]||"",transport:v[6]||"transit",status:v[7]||"plan",rating:v[8]||"",note:v[9]||"",actualMinutes:v[10]||"",updatedAt:v[11]||""};
+    });
+    var byId={};items.forEach(function(i){byId[i.id]=i});
+    var added=0,updated=0;
+    remote.forEach(function(r){
+      if(!byId[r.id]){items.push(r);added++}
+      else if((r.updatedAt||"")>(byId[r.id].updatedAt||"")){Object.assign(byId[r.id],r);updated++}
+    });
+    persist();renderItems();
+    glog("讀回 "+remote.length+" 筆（新增 "+added+"、更新 "+updated+"，以 updatedAt 較新者為準合併）。");
+  }).catch(function(e){glog("讀回失敗："+e.message)});
+});
+$("btn-logout").addEventListener("click",function(){
+  if(g.token&&window.google&&google.accounts&&google.accounts.oauth2){
+    google.accounts.oauth2.revoke(g.token,function(){glog("已撤銷授權。試算表還留在你的 Drive，不會被刪。")});
+  }
+  g={token:null,email:null,sheetId:null,sheetUrl:null};
+  $("identity").textContent="";$("sheet-link").innerHTML="";
+  $("btn-logout").classList.add("hidden");$("sync-row").classList.add("hidden");
+  var b=$("storage-banner");b.className="banner";
+  b.textContent="目前資料只存在這支手機（瀏覽器本機儲存），離線可用；換手機或清除瀏覽器資料會消失。連接 Google 後可同步到你自己的 Drive。";
+});
+applyProfile();renderCatalog();renderItems();
+</script>
+</body>
+</html>
