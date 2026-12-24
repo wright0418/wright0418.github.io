@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Google 個人資料庫實驗</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root{
+    --bg:#f4f6f8; --surface:#ffffff; --surface2:#eef2f5; --ink:#16202a; --muted:#5b6b7a;
+    --line:#d8e0e7; --blue:#1a73e8; --blue-ink:#0b57d0; --green:#137333; --green-bg:#e6f4ea;
+    --amber:#b06000; --amber-bg:#fef7e0; --red:#b3261e; --red-bg:#fce8e6;
+    --code-bg:#16202a; --code-ink:#d7e3ee; --shadow:0 1px 2px rgba(22,32,42,.06),0 8px 24px rgba(22,32,42,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#10161c; --surface:#182129; --surface2:#1f2b36; --ink:#e8eef4; --muted:#9fb0bf;
+      --line:#2c3a46; --blue:#8ab4f8; --blue-ink:#a8c7fa; --green:#81c995; --green-bg:#17301f;
+      --amber:#fdd663; --amber-bg:#332a12; --red:#f2b8b5; --red-bg:#3a1d1b;
+      --code-bg:#0b1015; --code-ink:#c9d8e6; --shadow:none;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    line-height:1.65; padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  main{max-width:920px;margin:0 auto;padding:28px 18px 64px}
+  h1{font-size:clamp(26px,5.4vw,40px);line-height:1.25;margin:0 0 10px;font-weight:900;letter-spacing:.01em}
+  h2{font-size:20px;margin:0 0 12px;font-weight:800}
+  h3{font-size:16px;margin:0 0 8px;font-weight:700}
+  p{margin:0 0 12px}
+  .lede{color:var(--muted);font-size:17px;max-width:44em}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.92em}
+  a{color:var(--blue-ink)}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{min-height:44px;cursor:pointer}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);margin:18px 0}
+  .verdict{border-left:6px solid var(--green);background:var(--green-bg);border-radius:12px;padding:16px 18px;margin:20px 0}
+  .verdict p:last-child{margin-bottom:0}
+  .warn{border-left:6px solid var(--amber);background:var(--amber-bg);border-radius:12px;padding:14px 18px;margin:16px 0}
+  .warn p:last-child{margin-bottom:0}
+
+  /* flow diagram */
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:6px 0 2px}
+  .flow .step{flex:1 1 130px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .flow .step b{display:block;font-size:15px;margin-bottom:2px}
+  .flow .step span{color:var(--muted);font-size:13.5px;line-height:1.5;display:block}
+  .flow .arrow{align-self:center;color:var(--muted);font-weight:700;flex:0 0 auto}
+  @media (max-width:640px){ .flow .arrow{display:none} .flow .step{flex:1 1 42%} }
+
+  /* mode tabs */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .tab{flex:1 1 200px;border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;text-align:left;min-height:56px}
+  .tab b{display:block;font-size:16px}
+  .tab span{color:var(--muted);font-size:13.5px}
+  .tab[aria-selected="true"]{border-color:var(--blue);background:var(--surface2)}
+  .badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;vertical-align:2px;margin-left:6px}
+  .badge.sim{background:var(--amber-bg);color:var(--amber)}
+  .badge.real{background:var(--green-bg);color:var(--green)}
+
+  .who{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+  .who .label{color:var(--muted);font-size:14px}
+  .chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px;min-height:40px;font-weight:600}
+  .chip[aria-pressed="true"]{border-color:var(--blue);color:var(--blue-ink);background:var(--surface2)}
+  .identity{font-weight:700}
+  .identity small{display:block;font-weight:400;color:var(--muted)}
+
+  form.record{display:grid;grid-template-columns:1fr 170px;gap:12px;margin:14px 0}
+  form.record .full{grid-column:1/-1}
+  @media (max-width:560px){ form.record{grid-template-columns:1fr} }
+  label.field{display:block;font-size:14px;font-weight:600}
+  label.field input,label.field textarea{
+    display:block;width:100%;margin-top:5px;padding:11px 12px;min-height:46px;
+    border:1.5px solid var(--line);border-radius:10px;background:var(--surface);font-weight:400;
+  }
+  label.field textarea{min-height:64px;resize:vertical}
+  input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+  .primary{background:var(--blue);color:#fff;border:none;border-radius:10px;padding:12px 22px;font-weight:700;font-size:16px}
+  @media (prefers-color-scheme: dark){ .primary{color:#0b1c33} }
+  .primary:disabled{opacity:.45;cursor:not-allowed}
+  .ghost{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:11px 18px;font-weight:600}
+  .ghost:disabled{opacity:.45;cursor:not-allowed}
+  .btnrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+  .sheet-head{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:baseline;margin:20px 0 8px}
+  .sheet-head .name{font-weight:800}
+  .sheet-head .meta{color:var(--muted);font-size:13.5px}
+  .rows{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .row{display:grid;grid-template-columns:108px 1fr 1.4fr 150px;gap:12px;padding:11px 14px;background:var(--surface)}
+  .row + .row{border-top:1px solid var(--line)}
+  .row.head{background:var(--surface2);font-weight:700;font-size:13.5px;color:var(--muted)}
+  .row .trail{font-weight:700;overflow-wrap:anywhere}
+  .row .note{overflow-wrap:anywhere;white-space:pre-wrap}
+  .row .when{color:var(--muted);font-size:13px}
+  .empty{padding:22px 14px;text-align:center;color:var(--muted);background:var(--surface)}
+  @media (max-width:640px){
+    .row{grid-template-columns:1fr auto;gap:2px 12px}
+    .row.head{display:none}
+    .row .note{grid-column:1/-1}
+    .row .when{grid-column:1/-1}
+  }
+
+  .log{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:14px 16px;
+       font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px;line-height:1.75;
+       max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:16px}
+  .log .ok{color:#81c995}.log .err{color:#f2b8b5}.log .dim{opacity:.65}
+
+  ol.steps{margin:0;padding-left:1.4em}
+  ol.steps li{margin:0 0 10px}
+  ol.steps li:last-child{margin-bottom:0}
+  .cmp{width:100%;border-collapse:collapse;font-size:14.5px}
+  .cmp th,.cmp td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  .cmp th{background:var(--surface2)}
+  @media (max-width:640px){
+    .cmp,.cmp tbody,.cmp tr,.cmp td{display:block;width:100%}
+    .cmp thead{display:none}
+    .cmp tr{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+    .cmp td{border:none;border-top:1px solid var(--line)}
+    .cmp td:first-child{border-top:none;background:var(--surface2);font-weight:800}
+    .cmp td::before{content:attr(data-k) "：";color:var(--muted);font-weight:600}
+    .cmp td:first-child::before{content:""}
+  }
+  .small{font-size:14px;color:var(--muted)}
+  .hidden{display:none !important}
+  ul.tight{margin:0;padding-left:1.3em}
+  ul.tight li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<main>
+  <h1>每個人登入自己的 Google，<br>資料就存在自己的 Drive</h1>
+  <p class="lede">一個最小實驗：網頁 App 讓使用者登入 Google，在<strong>他自己的 Drive</strong> 建一份試算表當個人資料庫，寫一筆登山紀錄進去、再讀回來。換一個人登入，就是另一份試算表，互不干擾，也不需要我們架後台存別人的資料。</p>
+
+  <div class="verdict">
+    <p><strong>結論先講：可行，而且不用後台。</strong>前端用 Google Identity Services 登入，只申請 <span class="mono">drive.file</span> 最小權限——App 只能碰它自己建立的那一份試算表，看不到使用者 Drive 裡其他任何檔案。</p>
+    <p>兩個前提：需要一組 OAuth Client ID（在 Google Cloud 免費申請，綁定正式網域），而且正式版要部署在自己的網域（例如 GitHub Pages）。在 Muse 空間裡這個頁面是包在 iframe 裡，Google 登入彈窗可能被擋、網域也對不上，所以這裡先用模擬跑通流程，再給你真連的程式和下載檔。</p>
+  </div>
+
+  <section class="card" aria-label="運作流程">
+    <h2>流程只有五步</h2>
+    <div class="flow">
+      <div class="step"><b>1. 登入 Google</b><span>使用者用自己的帳號，App 不經手密碼</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="step"><b>2. 授權 drive.file</b><span>只准碰 App 建立的檔案，不是整個 Drive</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="step"><b>3. 找／建試算表</b><span>第一次登入自動建，之後找到同一份</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="step"><b>4. 寫入一列</b><span>一筆紀錄就是試算表的一列</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="step"><b>5. 讀回顯示</b><span>使用者隨時能在自己的 Drive 打開看</span></div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="實驗區">
+    <h2>動手試</h2>
+    <div class="tabs" role="tablist" aria-label="模式">
+      <button class="tab" id="tab-sim" role="tab" aria-selected="true">
+        <b>模擬流程<span class="badge sim">不用帳號</span></b>
+        <span>先看懂「換人 = 換一份資料庫」</span>
+      </button>
+      <button class="tab" id="tab-real" role="tab" aria-selected="false">
+        <b>真連 Google<span class="badge real">寫進你的 Drive</span></b>
+        <span>貼上 Client ID，真的登入、真的寫入</span>
+      </button>
+    </div>
+
+    <!-- simulated identity switcher -->
+    <div id="sim-who" class="who">
+      <span class="label">目前登入（模擬）：</span>
+      <button class="chip" id="chip-a" aria-pressed="true">奇峰</button>
+      <button class="chip" id="chip-b" aria-pressed="false">朋友小美</button>
+      <span class="small">切換看看：兩個人的紀錄完全分開。</span>
+    </div>
+
+    <!-- real login controls -->
+    <div id="real-controls" class="hidden">
+      <label class="field">你的 OAuth Client ID
+        <input id="client-id" class="mono" type="text" autocomplete="off" spellcheck="false"
+               placeholder="xxxxxxxx.apps.googleusercontent.com">
+      </label>
+      <p class="small" style="margin-top:6px">還沒有？照下面「申請 Client ID」六步做一次就好。Client ID 是公開識別碼、不是密鑰，寫進前端是正常做法；它只在你登記的網域上有效。輸入的內容只留在這頁的記憶體，不會存起來。</p>
+      <div class="btnrow" style="margin-top:10px">
+        <button class="primary" id="btn-login">用 Google 登入</button>
+        <button class="ghost hidden" id="btn-logout">登出（撤銷授權）</button>
+      </div>
+      <p class="identity hidden" id="identity" style="margin-top:12px"></p>
+      <div class="warn">
+        <p><strong>在 Muse 空間裡按登入可能會失敗</strong>（iframe 擋彈窗、或 <span class="mono">origin_mismatch</span> 網域對不上）。這不是程式壞掉，是這個容器不適合跑 Google 登入。把這頁下載、放到你自己的網域再試，就會通——下載按鈕在頁面下方。</p>
+      </div>
+    </div>
+
+    <form class="record" id="record-form">
+      <label class="field">步道名稱
+        <input id="f-trail" type="text" required maxlength="60" placeholder="例如：飛鳳山">
+      </label>
+      <label class="field">日期
+        <input id="f-date" type="date" required>
+      </label>
+      <label class="field full">心得／備註
+        <textarea id="f-note" maxlength="300" placeholder="例如：相思崖風大，左肩熱敷後好一點"></textarea>
+      </label>
+      <div class="full btnrow">
+        <button class="primary" id="btn-submit" type="submit">寫入模擬試算表</button>
+        <span class="small" id="submit-hint">模擬資料只存在這頁的記憶體，重新整理就消失，不會送到 Google。</span>
+      </div>
+    </form>
+
+    <div class="sheet-head">
+      <span class="name" id="sheet-name">📄 個人資料庫實驗-登山紀錄（奇峰的，模擬）</span>
+      <span class="meta" id="sheet-meta"></span>
+    </div>
+    <div class="rows" id="rows" aria-live="polite"></div>
+
+    <div class="log" id="log" aria-label="執行紀錄"></div>
+  </section>
+
+  <section class="card" aria-label="申請 Client ID">
+    <h2>申請 Client ID（只做一次，免費）</h2>
+    <ol class="steps">
+      <li>到 Google Cloud Console 建一個專案（或用現有的）。</li>
+      <li>在「API 和服務」啟用 <strong>Google Drive API</strong> 和 <strong>Google Sheets API</strong>。</li>
+      <li>設定 OAuth 同意畫面：使用者類型選「外部」，填 App 名稱和聯絡信箱；權限範圍只加 <span class="mono">drive.file</span>（非敏感權限，不用送審、不用測試使用者名單）。</li>
+      <li>建立憑證 → OAuth 用戶端 ID → 類型選「網頁應用程式」。</li>
+      <li>「已授權的 JavaScript 來源」填你部署的網域，例如 <span class="mono">https://wright0418.github.io</span>（本機測試可加 <span class="mono">http://localhost</span>）。這一步就是為什麼正式版要有自己的網域。</li>
+      <li>複製產生的 Client ID，貼到上面「真連 Google」欄位，或直接寫進下載檔的預設值。</li>
+    </ol>
+    <p class="small" style="margin-top:12px">官方步驟：<a href="https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid" target="_blank" rel="noopener">Get your Google API client ID（Google for Developers）</a></p>
+    <div class="btnrow" style="margin-top:14px">
+      <button class="ghost" id="btn-download">下載這頁（獨立 HTML，放上自己的網域用）</button>
+    </div>
+    <p class="small" style="margin-top:8px">下載的就是你現在看到的這一頁，含真連 Google 的全部程式。放到 GitHub Pages 之類的靜態空間、把該網域登記進 Client ID，就能真的登入測試。</p>
+  </section>
+
+  <section class="card" aria-label="三種做法比較">
+    <h2>跟其他做法比一比</h2>
+    <table class="cmp">
+      <thead><tr><th></th><th>資料存在哪</th><th>誰能用</th><th>要維護什麼</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Muse 空間後台</td>
+          <td data-k="資料存在哪">你的空間裡</td>
+          <td data-k="誰能用">只有你，公開分享會被擋</td>
+          <td data-k="要維護什麼">最省事，但做不成給別人用的 App</td>
+        </tr>
+        <tr>
+          <td>每人自己的 Google 試算表（這個實驗）</td>
+          <td data-k="資料存在哪">各自的 Drive</td>
+          <td data-k="誰能用">任何有 Google 帳號的人</td>
+          <td data-k="要維護什麼">只要一個靜態網頁＋Client ID；資料遺失、備份、刪除都歸使用者自己</td>
+        </tr>
+        <tr>
+          <td>自架後台＋資料庫</td>
+          <td data-k="資料存在哪">你的伺服器</td>
+          <td data-k="誰能用">任何人</td>
+          <td data-k="要維護什麼">帳號系統、資安、備份、費用，全是你的責任</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card" aria-label="套用到登山小秘書">
+    <h2>套回登山小秘書，會長這樣</h2>
+    <ul class="tight">
+      <li><strong>共用種子</strong>：118 條步道目錄是唯讀的公開資料，放在網頁裡大家共用，不用每人複製一份維護到打架。</li>
+      <li><strong>個人資料庫</strong>：每個人的計畫、走過的紀錄、收藏、習慣設定，寫進他自己 Drive 的試算表——就像上面實驗的一列一筆。</li>
+      <li><strong>信任一次解決</strong>：使用者看得到自己的試算表、能自己改、能隨時撤銷授權；你不保管任何人的資料。</li>
+      <li><strong>代價</strong>：試算表當資料庫適合「一人一份、量不大」的紀錄；要做排行榜、跨使用者查詢就不行，那才需要真正的後台。</li>
+    </ul>
+    <p class="small" style="margin-top:12px">安全邊界：登入權杖（token）只放在頁面記憶體，關掉頁面就沒了；<span class="mono">drive.file</span> 讓 App 只能存取自己建立的那份檔案。想收回授權，到 Google 帳號的「第三方存取權」移除即可。</p>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var SHEET_TITLE = "個人資料庫實驗-登山紀錄";
+  var HEADER = ["日期","步道","備註","寫入時間"];
+  var mode = "sim";
+
+  /* ---------- log ---------- */
+  var logEl = document.getElementById("log");
+  function log(msg, cls){
+    var t = new Date().toLocaleTimeString("zh-TW",{hour12:false});
+    var line = document.createElement("div");
+    if(cls) line.className = cls;
+    line.textContent = "[" + t + "] " + msg;
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  /* ---------- simulated users ---------- */
+  var simUsers = {
+    a:{ name:"奇峰", rows:[
+      {date:"2026-12-12", trail:"飛鳳山（範例）", note:"模擬範例列：這是奇峰那份試算表的資料", at:"範例"}
+    ]},
+    b:{ name:"朋友小美", rows:[
+      {date:"2026-12-20", trail:"軍艦岩（範例）", note:"模擬範例列：小美的資料，奇峰看不到", at:"範例"}
+    ]}
+  };
+  var simWho = "a";
+
+  /* ---------- real Google state (memory only) ---------- */
+  var real = { token:null, email:null, sheetId:null, sheetUrl:null, rows:[] };
+
+  /* ---------- rendering ---------- */
+  var rowsEl = document.getElementById("rows");
+  var sheetNameEl = document.getElementById("sheet-name");
+  var sheetMetaEl = document.getElementById("sheet-meta");
+  var submitBtn = document.getElementById("btn-submit");
+  var submitHint = document.getElementById("submit-hint");
+
+  function currentRows(){
+    return mode === "sim" ? simUsers[simWho].rows : real.rows;
+  }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function render(){
+    var rows = currentRows();
+    if(mode === "sim"){
+      sheetNameEl.textContent = "📄 " + SHEET_TITLE + "（" + simUsers[simWho].name + "的，模擬）";
+      sheetMetaEl.textContent = rows.length + " 筆";
+      submitBtn.textContent = "寫入模擬試算表";
+      submitBtn.disabled = false;
+      submitHint.textContent = "模擬資料只存在這頁的記憶體，重新整理就消失，不會送到 Google。";
+    }else{
+      sheetNameEl.textContent = "📄 " + SHEET_TITLE + (real.email ? "（" + real.email + " 的 Drive）" : "");
+      sheetMetaEl.innerHTML = real.sheetUrl
+        ? rows.length + ' 筆 · <a href="' + esc(real.sheetUrl) + '" target="_blank" rel="noopener">在 Google 試算表開啟</a>'
+        : "尚未登入";
+      submitBtn.textContent = "寫入我的 Google 試算表";
+      submitBtn.disabled = !(real.token && real.sheetId);
+      submitHint.textContent = real.token
+        ? "這一筆會真的寫進你 Drive 裡的那份試算表。"
+        : "先登入 Google，試算表準備好之後才能寫入。";
+    }
+    if(!rows.length){
+      rowsEl.innerHTML = '<div class="empty">還沒有紀錄。上面填一筆，寫進來看看。</div>';
+      return;
+    }
+    var html = '<div class="row head"><span>日期</span><span>步道</span><span>備註</span><span>寫入時間</span></div>';
+    rows.slice().reverse().forEach(function(r){
+      html += '<div class="row"><span>' + esc(r.date) + '</span>' +
+              '<span class="trail">' + esc(r.trail) + '</span>' +
+              '<span class="note">' + esc(r.note) + '</span>' +
+              '<span class="when">' + esc(r.at) + '</span></div>';
+    });
+    rowsEl.innerHTML = html;
+  }
+
+  /* ---------- mode tabs ---------- */
+  var tabSim = document.getElementById("tab-sim");
+  var tabReal = document.getElementById("tab-real");
+  function setMode(m){
+    mode = m;
+    tabSim.setAttribute("aria-selected", m === "sim" ? "true" : "false");
+    tabReal.setAttribute("aria-selected", m === "real" ? "true" : "false");
+    document.getElementById("sim-who").classList.toggle("hidden", m !== "sim");
+    document.getElementById("real-controls").classList.toggle("hidden", m !== "real");
+    render();
+  }
+  tabSim.addEventListener("click", function(){ setMode("sim"); });
+  tabReal.addEventListener("click", function(){
+    setMode("real");
+    log("切到真連模式：貼上 Client ID 後按「用 Google 登入」。", "dim");
+  });
+
+  /* ---------- simulated identity ---------- */
+  var chipA = document.getElementById("chip-a");
+  var chipB = document.getElementById("chip-b");
+  function setSimWho(w){
+    simWho = w;
+    chipA.setAttribute("aria-pressed", w === "a" ? "true" : "false");
+    chipB.setAttribute("aria-pressed", w === "b" ? "true" : "false");
+    log("（模擬）切換登入者：" + simUsers[w].name + " → 載入他自己的試算表，共 " + simUsers[w].rows.length + " 筆。");
+    render();
+  }
+  chipA.addEventListener("click", function(){ setSimWho("a"); });
+  chipB.addEventListener("click", function(){ setSimWho("b"); });
+
+  /* ---------- form ---------- */
+  var dateInput = document.getElementById("f-date");
+  var today = new Date();
+  dateInput.value = today.getFullYear() + "-" +
+    String(today.getMonth()+1).padStart(2,"0") + "-" +
+    String(today.getDate()).padStart(2,"0");
+
+  document.getElementById("record-form").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var trail = document.getElementById("f-trail").value.trim();
+    var date = dateInput.value;
+    var note = document.getElementById("f-note").value.trim();
+    if(!trail || !date) return;
+    var at = new Date().toLocaleString("zh-TW",{hour12:false});
+    if(mode === "sim"){
+      simUsers[simWho].rows.push({date:date, trail:trail, note:note, at:at});
+      log("（模擬）已寫入 " + simUsers[simWho].name + " 的試算表：「" + trail + "」。切換登入者確認對方看不到。", "ok");
+      document.getElementById("f-trail").value = "";
+      document.getElementById("f-note").value = "";
+      render();
+    }else{
+      appendRealRow([date, trail, note, at]);
+    }
+  });
+
+  /* ---------- real Google flow ---------- */
+  function apiFetch(url, options){
+    options = options || {};
+    options.headers = Object.assign({
+      "Authorization": "Bearer " + real.token,
+      "Content-Type": "application/json"
+    }, options.headers || {});
+    return fetch(url, options).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(body){
+        if(!res.ok){
+          var msg = (body.error && body.error.message) || ("HTTP " + res.status);
+          throw new Error(msg);
+        }
+        return body;
+      });
+    });
+  }
+
+  function waitForGis(cb, tries){
+    if(window.google && google.accounts && google.accounts.oauth2){ cb(); return; }
+    if((tries || 0) > 40){ log("Google 登入程式載入失敗，請檢查網路後重新整理。", "err"); return; }
+    setTimeout(function(){ waitForGis(cb, (tries || 0) + 1); }, 250);
+  }
+
+  document.getElementById("btn-login").addEventListener("click", function(){
+    var clientId = document.getElementById("client-id").value.trim();
+    if(!clientId){
+      log("還沒貼 Client ID。照下方六步申請一組，或先玩模擬模式。", "err");
+      document.getElementById("client-id").focus();
+      return;
+    }
+    if(!/\.apps\.googleusercontent\.com$/.test(clientId)){
+      log("這個 Client ID 格式看起來不對，通常以 .apps.googleusercontent.com 結尾。", "err");
+      return;
+    }
+    log("載入 Google Identity Services…");
+    waitForGis(function(){
+      var tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: "openid email profile https://www.googleapis.com/auth/drive.file",
+        callback: function(resp){
+          if(resp.error){
+            log("登入未完成：" + resp.error + "。若是 origin_mismatch，代表目前網域還沒登記進 Client ID 的「已授權的 JavaScript 來源」。", "err");
+            return;
+          }
+          real.token = resp.access_token;
+          log("登入成功，拿到權杖（只放記憶體）。", "ok");
+          afterLogin();
+        },
+        error_callback: function(err){
+          log("登入視窗出問題：" + (err && err.type ? err.type : "unknown") +
+              "。在 Muse 空間的 iframe 裡彈窗常被擋——下載這頁放到自己的網域再試。", "err");
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: "select_account" });
+    });
+  });
+
+  function afterLogin(){
+    apiFetch("https://www.googleapis.com/oauth2/v3/userinfo")
+      .then(function(info){
+        real.email = info.email || "(未知帳號)";
+        var idEl = document.getElementById("identity");
+        idEl.innerHTML = "已登入：" + esc(info.name || "") +
+          "<small>" + esc(real.email) + "——資料庫會建在這個帳號的 Drive 裡</small>";
+        idEl.classList.remove("hidden");
+        document.getElementById("btn-logout").classList.remove("hidden");
+        log("登入者：" + real.email);
+        return findOrCreateSheet();
+      })
+      .catch(function(e){ log("讀取帳號資訊失敗：" + e.message, "err"); });
+  }
+
+  function findOrCreateSheet(){
+    var q = "name='" + SHEET_TITLE + "' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false";
+    var url = "https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(q) +
+              "&spaces=drive&fields=" + encodeURIComponent("files(id,name,webViewLink,createdTime)");
+    log("在你的 Drive 找「" + SHEET_TITLE + "」…（drive.file 只看得到 App 建立的檔案）");
+    return apiFetch(url).then(function(body){
+      if(body.files && body.files.length){
+        real.sheetId = body.files[0].id;
+        real.sheetUrl = body.files[0].webViewLink ||
+          ("https://docs.google.com/spreadsheets/d/" + real.sheetId + "/edit");
+        log("找到既有的試算表，不用重建。", "ok");
+        return readRealRows();
+      }
+      log("還沒有，現在建一份新的…");
+      return apiFetch("https://sheets.googleapis.com/v4/spreadsheets", {
+        method: "POST",
+        body: JSON.stringify({
+          properties: { title: SHEET_TITLE },
+          sheets: [{ properties: { title: "records", gridProperties: { frozenRowCount: 1 } } }]
+        })
+      }).then(function(sheet){
+        real.sheetId = sheet.spreadsheetId;
+        real.sheetUrl = sheet.spreadsheetUrl ||
+          ("https://docs.google.com/spreadsheets/d/" + real.sheetId + "/edit");
+        log("試算表建好了，寫入欄位標題…", "ok");
+        return apiFetch(
+          "https://sheets.googleapis.com/v4/spreadsheets/" + real.sheetId +
+          "/values/records!A1:D1?valueInputOption=RAW",
+          { method: "PUT", body: JSON.stringify({ values: [HEADER] }) }
+        );
+      }).then(function(){ return readRealRows(); });
+    }).catch(function(e){
+      log("找／建試算表失敗：" + e.message + "（確認 Drive API 與 Sheets API 都已啟用）", "err");
+    });
+  }
+
+  function readRealRows(){
+    return apiFetch(
+      "https://sheets.googleapis.com/v4/spreadsheets/" + real.sheetId +
+      "/values/" + encodeURIComponent("records!A2:D1000")
+    ).then(function(body){
+      real.rows = (body.values || []).map(function(v){
+        return { date:v[0]||"", trail:v[1]||"", note:v[2]||"", at:v[3]||"" };
+      });
+      log("讀回 " + real.rows.length + " 筆紀錄。可以寫一筆新的試試。", "ok");
+      render();
+    }).catch(function(e){ log("讀取紀錄失敗：" + e.message, "err"); });
+  }
+
+  function appendRealRow(values){
+    submitBtn.disabled = true;
+    log("寫入一列到你的試算表…");
+    apiFetch(
+      "https://sheets.googleapis.com/v4/spreadsheets/" + real.sheetId +
+      "/values/records!A1:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",
+      { method: "POST", body: JSON.stringify({ values: [values] }) }
+    ).then(function(){
+      log("寫入成功，重新讀回確認。", "ok");
+      document.getElementById("f-trail").value = "";
+      document.getElementById("f-note").value = "";
+      return readRealRows();
+    }).catch(function(e){
+      log("寫入失敗：" + e.message + "（權杖可能過期，重新登入再試）", "err");
+      render();
+    });
+  }
+
+  document.getElementById("btn-logout").addEventListener("click", function(){
+    if(real.token && window.google && google.accounts && google.accounts.oauth2){
+      google.accounts.oauth2.revoke(real.token, function(){
+        log("已撤銷授權。試算表還留在你的 Drive 裡，不會被刪。", "ok");
+      });
+    }
+    real = { token:null, email:null, sheetId:null, sheetUrl:null, rows:[] };
+    document.getElementById("identity").classList.add("hidden");
+    document.getElementById("btn-logout").classList.add("hidden");
+    render();
+  });
+
+  /* ---------- download standalone copy ---------- */
+  document.getElementById("btn-download").addEventListener("click", function(){
+    var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+    var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "google-personal-db-experiment.html";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    log("已下載獨立 HTML。放到自己的網域（例如 GitHub Pages），把網域登記進 Client ID，就能真連測試。", "ok");
+  });
+
+  log("模擬模式就緒：先寫一筆，再切換登入者，看資料是不是分開的。", "dim");
+  render();
+})();
+</script>
+</body>
+</html>
