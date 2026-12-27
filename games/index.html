@@ -87,8 +87,8 @@
     <div class="quick-hints">
       <span>快捷操控：</span>
       <span><span class="kbd">Tab</span> 開關側邊欄</span>
-      <span><span class="kbd">1</span>–<span class="kbd">6</span> 快速切換</span>
-      <span><span class="kbd">Enter</span> 進入遊戲</span>
+      <span><span class="kbd">1</span>–<span class="kbd">6</span> 切換預覽</span>
+      <span><span class="kbd">Enter</span> 進入目前遊戲</span>
     </div>
   </main>
 
@@ -108,7 +108,7 @@
     <div id="drawer-list" class="drawer-list"></div>
 
     <div class="drawer-footer">
-      每個遊戲皆獨立 HTML 檔案管理 · 點擊切換舞台，再按進入
+      點遊戲卡直接進入 · 預備遊戲 06 敬請期待
     </div>
   </aside>
 
@@ -163,7 +163,7 @@
           subtitle: 'BEE GALAGA // TOUCH ARCADE',
           desc: '復古射擊加上採蜜連鎖：擊落俯衝的蜜蜂掉花粉，撿起來連鎖倍率往上衝，最高 ×8。手機左邊滑動移動、右邊按住發射。',
           icon: '🐝',
-          url: '../apps/bee-game/index.html',
+          url: '../apps/bee-game/',
           playable: true,
           cta: '立即遊玩'
         },
@@ -171,11 +171,11 @@
           id: '06',
           title: '預備遊戲 06',
           subtitle: 'COMING SOON // SLOT 06',
-          desc: '此欄位已預留獨立 HTML 頁面，遊戲主題尚未決定，敬請期待後續更新。',
+          desc: '遊戲主題尚未決定，敬請期待後續更新。',
           icon: '⚡',
           url: 'game-06.html',
           playable: false,
-          cta: '查看預備頁'
+          cta: '敬請期待'
         }
       ];
 
@@ -216,30 +216,40 @@
       function renderDrawerList() {
         drawerList.innerHTML = '';
         GAMES.forEach((game, idx) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'drawer-item' + (idx === currentIndex ? ' active' : '');
-          btn.style.setProperty('--idx', idx);
-          btn.innerHTML = `
+          /* 可遊玩：卡片本身就是連結，點了直接進遊戲，不用再按出擊。
+             未上線（06）：只是按鈕，點了只切舞台預覽，不會誤入佔位頁。 */
+          const item = document.createElement(game.playable ? 'a' : 'button');
+          if (game.playable) {
+            item.href = game.url;
+            item.setAttribute('aria-label', `進入遊戲：${game.title}`);
+          } else {
+            item.type = 'button';
+            item.setAttribute('aria-label', `${game.title}：敬請期待，尚未上線`);
+          }
+          item.className = 'drawer-item'
+            + (idx === currentIndex ? ' active' : '')
+            + (game.playable ? '' : ' is-soon');
+          item.style.setProperty('--idx', idx);
+          item.innerHTML = `
             <div class="item-icon">${game.icon}</div>
             <div class="item-info">
               <div class="item-top">
                 <span class="item-slot font-tech">GAME ${game.id}</span>
                 <span class="item-tag ${game.playable ? 'live' : 'soon'}">
-                  ${game.playable ? '可遊玩' : '遊戲未定'}
+                  ${game.playable ? '可遊玩 · 點我進入' : '敬請期待'}
                 </span>
               </div>
               <div class="item-title">${game.title}</div>
             </div>
-            <span class="item-arrow">→</span>
+            <span class="item-arrow">${game.playable ? '→' : '敬請期待'}</span>
           `;
-          btn.addEventListener('click', () => {
-            selectGame(idx);
-            if (window.innerWidth <= 720) {
+          if (!game.playable) {
+            item.addEventListener('click', () => {
+              selectGame(idx);
               closeDrawer();
-            }
-          });
-          drawerList.appendChild(btn);
+            });
+          }
+          drawerList.appendChild(item);
         });
       }
 
@@ -248,22 +258,29 @@
         currentIndex = idx;
         const game = GAMES[idx];
 
-        spotlightCard.classList.add('switching');
-        setTimeout(() => {
-          heroSlot.textContent = `GAME ${game.id} // SELECTED`;
-          heroStatus.textContent = game.playable ? '可遊玩 PLAYABLE' : '遊戲未定 COMING SOON';
-          heroStatus.className = 'state-badge ' + (game.playable ? 'live' : 'soon');
-          heroIcon.textContent = game.icon;
-          heroTitle.textContent = game.title;
-          heroSubtitle.textContent = game.subtitle;
-          heroDesc.textContent = game.desc;
-          heroFile.textContent = game.url;
-          heroLaunch.href = game.url;
-          heroLaunch.className = 'btn-launch' + (game.playable ? '' : ' soon-mode');
-          heroLaunch.innerHTML = `<span>${game.cta}</span><span>→</span>`;
+        /* 同步更新舞台與出擊連結，不延遲：快速切換或馬上按 Enter
+           都不會用到上一個遊戲的連結（無 160ms 競態）。 */
+        heroSlot.textContent = `GAME ${game.id} // SELECTED`;
+        heroStatus.textContent = game.playable ? '可遊玩 PLAYABLE' : '敬請期待 COMING SOON';
+        heroStatus.className = 'state-badge ' + (game.playable ? 'live' : 'soon');
+        heroIcon.textContent = game.icon;
+        heroTitle.textContent = game.title;
+        heroSubtitle.textContent = game.subtitle;
+        heroDesc.textContent = game.desc;
+        heroFile.textContent = game.playable ? game.url : '敬請期待 · 尚未上線';
 
-          spotlightCard.classList.remove('switching');
-        }, 160);
+        if (game.playable) {
+          heroLaunch.href = game.url;
+          heroLaunch.removeAttribute('aria-disabled');
+          heroLaunch.className = 'btn-launch';
+          heroLaunch.innerHTML = `<span>${game.cta}</span><span>→</span>`;
+        } else {
+          /* 未上線：拿掉 href 並停用，點不到佔位頁 */
+          heroLaunch.removeAttribute('href');
+          heroLaunch.setAttribute('aria-disabled', 'true');
+          heroLaunch.className = 'btn-launch is-disabled';
+          heroLaunch.innerHTML = `<span>${game.cta}</span>`;
+        }
 
         renderDrawerList();
       }
@@ -303,7 +320,7 @@
           selectGame((currentIndex + 1) % GAMES.length);
         } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
           selectGame((currentIndex - 1 + GAMES.length) % GAMES.length);
-        } else if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON' && document.activeElement.tagName !== 'A') {
+        } else if (e.key === 'Enter' && GAMES[currentIndex].playable && document.activeElement.tagName !== 'BUTTON' && document.activeElement.tagName !== 'A') {
           window.location.href = GAMES[currentIndex].url;
         }
       });

@@ -33,7 +33,7 @@
   .hud {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
     padding: 2px 2px 0;
     font-variant-numeric: tabular-nums;
   }
@@ -68,7 +68,8 @@
     transform-origin: left center; transform: scaleX(0);
   }
   .icon-btn {
-    width: 40px; height: 40px; min-height: 40px;
+    width: 44px; height: 44px; min-height: 44px;
+    text-decoration: none;
     border-radius: 12px;
     border: 1px solid #2b3163;
     background: #12163a;
@@ -174,6 +175,17 @@
     font-family: inherit;
   }
   .copy-btn[hidden] { display: none; }
+  .lobby-link {
+    min-height: 48px;
+    display: inline-flex; align-items: center;
+    padding: 10px 26px;
+    border-radius: 999px;
+    border: 1px solid #39408a;
+    color: #dfe5ff;
+    font-size: 16px; font-weight: 800; letter-spacing: .08em;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
   .copy-btn:active { background: linear-gradient(180deg, #39439e, #1d2568); }
   .wave-banner {
     position: absolute; inset: 0;
@@ -361,6 +373,7 @@
     <div class="stat"><small>關卡</small><b id="wave">1</b></div>
     <div class="stat"><small>機體</small><span class="lives" id="lives">▲▲▲</span></div>
     <div class="spacer"></div>
+    <a class="icon-btn" href="../../games/" aria-label="返回遊戲大廳" title="返回遊戲大廳">🏠</a>
     <button class="icon-btn" id="soundBtn" type="button" aria-label="音效開關">🔊</button>
     <button class="icon-btn" id="pauseBtn" type="button" aria-label="暫停">⏸</button>
   </div>
@@ -378,6 +391,7 @@
       <p class="best-line" id="bestLine" hidden></p>
       <button class="start-btn" id="startBtn" type="button">開始遊戲</button>
       <button class="copy-btn" id="copyBtn" type="button" hidden>複製挑戰文案</button>
+      <a class="lobby-link" href="../../games/">← 返回遊戲大廳</a>
     </div>
     <div class="upgrade" id="upgrade" hidden>
       <h2 id="upgradeTitle">過關！選一個升級</h2>
@@ -590,6 +604,23 @@
   /* upgrades */
   var up = { double: 0, homing: 0, shield: 0, wing: 0, pierce: 0, mag: 0 };
   var input = { left: false, right: false, fire: false, dragFire: false, queueShot: false, dragX: null, slideDelta: 0 };
+  var dragPointerId = null, buttonPointerId = null;
+  /* 切換狀態（開始/暫停/升級/結束/切背景/失焦）時清掉所有輸入，
+     避免上一種操作方式的按住狀態殘留成停火、停移或自己亂動 */
+  function resetInput() {
+    input.left = input.right = input.fire = input.dragFire = input.queueShot = false;
+    input.dragX = null;
+    input.slideDelta = 0;
+    dragPointerId = null;
+    buttonPointerId = null;
+    slidePointerId = null;
+    var knob = document.getElementById("slideKnob");
+    if (knob) knob.style.transform = "translateX(0px)";
+    var pad = document.getElementById("slidePad");
+    if (pad) { pad.classList.remove("active"); pad.setAttribute("aria-valuenow", "50"); }
+    var fb = document.getElementById("fireBtn");
+    if (fb) fb.classList.remove("pressed");
+  }
 
   var stars = [];
   for (var i = 0; i < 110; i++) {
@@ -960,6 +991,7 @@
   ];
   var currentChoices = [];
   function showUpgrade() {
+    resetInput();
     state = "upgrade";
     var available = UPGRADES.filter(function (u) { return up[u.id] < u.max; });
     /* shuffle */
@@ -1025,6 +1057,7 @@
 
   /* ---------------- game flow ---------------- */
   function startGame() {
+    resetInput();
     ensureAudio();
     score = 0; wave = 1; lives = 3; nextExtraAt = 60000; newRecord = false;
     up = { double: 0, homing: 0, shield: 0, wing: 0, pierce: 0, mag: 0 };
@@ -1043,6 +1076,7 @@
   }
 
   function gameOver() {
+    resetInput();
     state = "gameover";
     if (wave > bestWave) bestWave = wave;
     saveBest();
@@ -1738,6 +1772,8 @@
     function on(ev) {
       ev.preventDefault();
       ensureAudio();
+      if (buttonPointerId !== null) return; // 已有手指按住，第二指不搶
+      buttonPointerId = ev.pointerId;
       input[key] = true;
       if (key === "fire") input.queueShot = true;
       el.classList.add("pressed");
@@ -1747,6 +1783,8 @@
     }
     function off(ev) {
       ev.preventDefault();
+      if (ev.pointerId !== buttonPointerId) return; // 其他指放開不停火
+      buttonPointerId = null;
       input[key] = false;
       el.classList.remove("pressed");
     }
@@ -1790,6 +1828,7 @@
   function endSlide(ev) {
     if (ev.pointerId !== slidePointerId) return;
     slidePointerId = null;
+    input.slideDelta = 0;
     slidePad.classList.remove("active");
     slideKnob.style.transform = "translateX(0px)";
     slidePad.setAttribute("aria-valuenow", "50");
@@ -1804,16 +1843,26 @@
     return (clientX - rect.left - view.ox) / view.scale;
   }
   canvas.addEventListener("pointerdown", function (ev) {
+    ev.preventDefault();
     ensureAudio();
+    if (dragPointerId !== null) return; // 第二指落下不搶控制
+    dragPointerId = ev.pointerId;
     input.dragX = stageToGameX(ev.clientX);
     input.dragFire = true;
     input.queueShot = true;
     if (canvas.setPointerCapture) { try { canvas.setPointerCapture(ev.pointerId); } catch (err) {} }
   });
   canvas.addEventListener("pointermove", function (ev) {
-    if (input.dragX !== null) input.dragX = stageToGameX(ev.clientX);
+    if (ev.pointerId !== dragPointerId || input.dragX === null) return;
+    ev.preventDefault();
+    input.dragX = stageToGameX(ev.clientX);
   });
-  function endDrag() { input.dragX = null; input.dragFire = false; }
+  function endDrag(ev) {
+    if (ev.pointerId !== dragPointerId) return; // 其他指放開不停移/停火
+    dragPointerId = null;
+    input.dragX = null;
+    input.dragFire = false;
+  }
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
 
@@ -1833,8 +1882,8 @@
 
   /* ---------------- controls ---------------- */
   function togglePause() {
-    if (state === "playing") { state = "paused"; document.getElementById("pauseBtn").textContent = "▶"; }
-    else if (state === "paused") { state = "playing"; document.getElementById("pauseBtn").textContent = "⏸"; }
+    if (state === "playing") { resetInput(); state = "paused"; document.getElementById("pauseBtn").textContent = "▶"; }
+    else if (state === "paused") { resetInput(); state = "playing"; document.getElementById("pauseBtn").textContent = "⏸"; }
   }
   document.getElementById("pauseBtn").addEventListener("click", function () { ensureAudio(); togglePause(); });
   document.getElementById("soundBtn").addEventListener("click", function () {
@@ -1844,7 +1893,13 @@
   });
   startBtn.addEventListener("click", startGame);
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden && state === "playing") togglePause();
+    if (!document.hidden) return;
+    resetInput();
+    if (state === "playing") togglePause();
+  });
+  window.addEventListener("blur", function () {
+    resetInput();
+    if (state === "playing") togglePause();
   });
   document.addEventListener("touchmove", function (ev) { ev.preventDefault(); }, { passive: false });
 

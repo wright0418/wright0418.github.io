@@ -54,8 +54,9 @@
         <button id="btn-autofire" class="hud-btn on" title="切換自動射擊 (F)">⚡ 自動射擊</button>
         <button id="btn-camera" class="hud-btn" title="切換視角 (C)">🎥 視角</button>
         <button id="btn-mute" class="hud-btn" title="靜音切換 (M)">🔊 音效</button>
-        <button id="btn-pause" class="hud-btn" title="暫停 (P / Esc)">⏸</button>
-        <a href="index.html" class="hud-btn" title="返回遊戲大廳">🏠 大廳</a>
+        <button id="btn-pause" class="hud-btn" title="暫停 (P / Esc)" aria-label="暫停">⏸</button>
+        <!-- 與暫停拉開距離並加離開確認，避免誤觸直接走人 -->
+        <a href="index.html" id="btn-lobby-hud" class="hud-btn hud-lobby-btn" title="返回遊戲大廳">🏠 大廳</a>
       </div>
     </div>
 

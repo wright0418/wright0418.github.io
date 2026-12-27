@@ -77,8 +77,8 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
-      min-height: 36px;
-      min-width: 36px;
+      min-height: 44px;
+      min-width: 44px;
       padding: 0 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
@@ -105,6 +105,8 @@
     .level-pill {
       display: flex;
       flex-direction: column;
+      justify-content: center;
+      min-height: 44px;
       min-width: 0;
     }
 
@@ -306,7 +308,7 @@
     .tilt-slider-row input[type="range"] {
       flex: 1;
       accent-color: var(--azure);
-      height: 24px;
+      height: 44px;
       cursor: pointer;
     }
 
@@ -443,6 +445,7 @@
     }
 
     .lvl-item {
+      min-height: 44px;
       padding: 10px 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
@@ -548,7 +551,7 @@
       <div class="tilt-slider-row">
         <span>地勢微調</span>
         <input id="tilt-slider" type="range" min="-28" max="28" step="1" value="0" aria-label="地勢微調傾角" />
-        <button id="btn-tilt-reset" class="icon-btn" type="button" style="min-height:28px;padding:0 8px;font-size:11px;">歸平</button>
+        <button id="btn-tilt-reset" class="icon-btn" type="button" style="padding:0 8px;font-size:11px;">歸平</button>
       </div>
       <div class="action-row">
         <button id="btn-undo" class="act-btn" type="button">↩ 撤銷一筆</button>
@@ -810,6 +813,7 @@
       let currentLevelIdx = Math.min(progress.unlocked || 0, LEVELS.length - 1);
       let strokes = [];
       let activeStroke = null;
+      let activePointerId = null; // 第一指畫線期間鎖定，其他 pointer 一律忽略
       let inkUsed = 0;
       let drops = [];
       let splashes = [];
@@ -921,6 +925,7 @@
         const lvl = LEVELS[currentLevelIdx];
         strokes = [];
         activeStroke = null;
+        activePointerId = null;
         inkUsed = 0;
         drops = [];
         splashes = [];
@@ -977,12 +982,13 @@
 
       // 觸控與滑鼠畫線（PointerEvent 統一處理）
       canvas.addEventListener('pointerdown', function (e) {
-        if (won) return;
+        if (won || activePointerId !== null) return; // 第二指落下不搶筆
         e.preventDefault();
         initAudio();
-        canvas.setPointerCapture(e.pointerId);
+        activePointerId = e.pointerId;
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
         const lvl = LEVELS[currentLevelIdx];
-        if (inkUsed >= lvl.inkBudget) return;
+        if (inkUsed >= lvl.inkBudget) return; // 墨已用完仍佔住此 pointer，放開前不讓其他指起筆
         const p = getCanvasPoint(e);
         activeStroke = [p];
         strokes.push(activeStroke);
@@ -990,7 +996,7 @@
       });
 
       canvas.addEventListener('pointermove', function (e) {
-        if (!activeStroke || won) return;
+        if (e.pointerId !== activePointerId || !activeStroke || won) return;
         e.preventDefault();
         const lvl = LEVELS[currentLevelIdx];
         const p = getCanvasPoint(e);
@@ -1019,20 +1025,28 @@
         updateMeters();
       });
 
-      function endStroke() {
-        if (!activeStroke) return;
-        if (activeStroke.length < 2) {
+      function endStroke(e) {
+        if (e && e.pointerId !== activePointerId) return; // 其他指放開不結束第一指的筆劃
+        if (activeStroke && activeStroke.length < 2 && strokes[strokes.length - 1] === activeStroke) {
           strokes.pop();
         }
         activeStroke = null;
+        activePointerId = null;
       }
 
       canvas.addEventListener('pointerup', endStroke);
       canvas.addEventListener('pointercancel', endStroke);
+      // 切背景/失焦：收掉進行中的筆劃，避免回來時 pointer 狀態卡住。
+      // 本遊戲無計時/暫停概念，rAF 在背景自動停、dt 有上限 0.032s，回前景不會跳格，故不硬加暫停 UI。
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) endStroke();
+        else lastFrame = performance.now();
+      });
+      window.addEventListener('blur', function () { endStroke(); });
 
       // 撤銷 / 清零 / 重新引流
       btnUndo.addEventListener('click', function () {
-        if (strokes.length === 0 || won) return;
+        if (strokes.length === 0 || won || activeStroke) return;
         const removed = strokes.pop();
         let len = 0;
         for (let i = 1; i < removed.length; i++) {
@@ -1044,6 +1058,8 @@
 
       btnClear.addEventListener('click', function () {
         if (won) return;
+        activeStroke = null;
+        activePointerId = null;
         strokes = [];
         inkUsed = 0;
         clearCount++;

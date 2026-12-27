@@ -307,6 +307,10 @@
     controlMode: 'keyboard', // 'keyboard' | 'pointer'
     pointerActive: false,
     pointerShooting: false,
+    // 多點觸控識別：移動拖曳與右鍵鏡頭各認領一個 pointerId，
+    // 第二指（閃避/HUD 按鈕或畫布上的額外手指）不搶第一指。
+    movePointerId: null,
+    cameraPointerId: null,
     pointerTargetX: 0,
     pointerTargetY: 0,
     lastMouseX: 0,
@@ -357,6 +361,7 @@
     btnCamera: document.getElementById('btn-camera'),
     btnMute: document.getElementById('btn-mute'),
     btnPause: document.getElementById('btn-pause'),
+    btnLobbyHud: document.getElementById('btn-lobby-hud'),
     btnDashMobile: document.getElementById('btn-dash-mobile'),
 
     errorBox: document.getElementById('error-box'),
@@ -380,6 +385,186 @@
 
   // 共用程式化發光貼圖 (透過 Canvas 繪製，零外部圖片請求)
   let glowTextures = {};
+
+  /* ==========================================================================
+     物件回收：共用 geometry/material + mesh 池，避免每發子彈/每顆粒子
+     都新建 WebGL 資源又不 dispose，玩久掉幀發熱。
+     - 子彈/敵彈/粒子/衝擊波：mesh 池化重用（粒子/衝擊波各有自己的
+       material 以便獨立淡出，池化後只改 color/opacity，不再新建）。
+     - 無人機/菁英/道具：geometry/material 全共用（標記 userData.shared，
+       dispose 時跳過），只剩輕量 Group/Mesh 節點隨生成回收給 GC。
+     - 隕石：頂點隨機變形的 geometry 是獨有的，移除時 dispose；
+       材質改用 4 種岩石色的共用材質。
+     ========================================================================== */
+  let sharedAssets = null;
+  const playerBulletPool = [];
+  const enemyBulletPool = [];
+  const particlePool = [];
+  const shockwavePool = [];
+  const POOL_CAPS = { playerBullet: 64, enemyBullet: 64, particle: 240, shockwave: 32 };
+  // 每幀重用的暫存向量，避免 updateCamera 等熱路徑一直 new Vector3
+  const _tmpVecA = new THREE.Vector3();
+  const _tmpVecB = new THREE.Vector3();
+  const _axisY = new THREE.Vector3(0, 1, 0);
+
+  function markShared(asset) {
+    asset.userData.shared = true;
+    return asset;
+  }
+
+  function getSharedAssets() {
+    if (sharedAssets) return sharedAssets;
+    const bulletGeo = new THREE.CylinderGeometry(0.09, 0.09, 3.2, 6);
+    bulletGeo.rotateX(Math.PI / 2);
+    const spriteMat = (tex) => markShared(new THREE.SpriteMaterial({
+      map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    const powerupMats = (color, tex) => ({
+      crystal: markShared(new THREE.MeshPhongMaterial({
+        color, emissive: color, emissiveIntensity: 0.75, shininess: 100
+      })),
+      ring: markShared(new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8 })),
+      halo: spriteMat(tex)
+    });
+    sharedAssets = {
+      bulletGeo: markShared(bulletGeo),
+      bulletMats: {
+        cyan: markShared(new THREE.MeshBasicMaterial({ color: 0x00f3ff, blending: THREE.AdditiveBlending })),
+        gold: markShared(new THREE.MeshBasicMaterial({ color: 0xffd166, blending: THREE.AdditiveBlending }))
+      },
+      enemyBulletGeo: markShared(new THREE.SphereGeometry(0.42, 8, 8)),
+      enemyBulletMat: markShared(new THREE.MeshBasicMaterial({ color: 0xff3b6b })),
+      enemyBulletGlowMat: spriteMat(glowTextures.red),
+      debrisGeo: markShared(new THREE.OctahedronGeometry(0.24, 0)),
+      sparkGeo: markShared(new THREE.BoxGeometry(0.14, 0.14, 0.14)),
+      shockwaveGeo: markShared(new THREE.RingGeometry(0.4, 0.72, 24)),
+      asteroidMats: [0x64748b, 0x78716c, 0x475569, 0x8b6f5c].map((color) =>
+        markShared(new THREE.MeshStandardMaterial({
+          color, roughness: 0.88, metalness: 0.18, flatShading: true
+        }))),
+      drone: {
+        coreGeo: markShared(new THREE.OctahedronGeometry(0.85, 0)),
+        wingGeo: markShared(new THREE.BoxGeometry(1.7, 0.12, 0.9)),
+        eyeGeo: markShared(new THREE.SphereGeometry(0.32, 10, 10)),
+        hullMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1e1b2e, metalness: 0.72, roughness: 0.3 })),
+        redGlowMat: markShared(new THREE.MeshBasicMaterial({ color: 0xff2a5f })),
+        trimMat: markShared(new THREE.MeshStandardMaterial({ color: 0xb91c1c, metalness: 0.5, roughness: 0.35 })),
+        haloMat: spriteMat(glowTextures.red)
+      },
+      elite: {
+        hullGeo: markShared(new THREE.BoxGeometry(2.6, 1.0, 3.8)),
+        wingGeo: markShared(new THREE.BoxGeometry(2.4, 0.35, 2.2)),
+        canonGeo: markShared(new THREE.CylinderGeometry(0.18, 0.24, 2.2, 8)),
+        ringGeo: markShared(new THREE.TorusGeometry(1.05, 0.1, 8, 24)),
+        coreGeo: markShared(new THREE.OctahedronGeometry(0.65, 0)),
+        hpBgGeo: markShared(new THREE.PlaneGeometry(3.8, 0.28)),
+        hpFillGeo: markShared(new THREE.PlaneGeometry(3.68, 0.18)),
+        armorMat: markShared(new THREE.MeshStandardMaterial({ color: 0x2e1065, metalness: 0.78, roughness: 0.25 })),
+        goldTrimMat: markShared(new THREE.MeshStandardMaterial({
+          color: 0xf59e0b, emissive: 0x78350f, emissiveIntensity: 0.45, metalness: 0.8, roughness: 0.2
+        })),
+        coreMat: markShared(new THREE.MeshBasicMaterial({ color: 0xff007f })),
+        ringMat: markShared(new THREE.MeshBasicMaterial({ color: 0xe879f9 })),
+        haloMat: spriteMat(glowTextures.purple),
+        hpBgMat: markShared(new THREE.MeshBasicMaterial({ color: 0x111827, side: THREE.DoubleSide })),
+        hpFillMat: markShared(new THREE.MeshBasicMaterial({ color: 0xff2a5f, side: THREE.DoubleSide }))
+      },
+      powerup: {
+        crystalGeo: markShared(new THREE.OctahedronGeometry(0.75, 0)),
+        ringGeo: markShared(new THREE.TorusGeometry(1.15, 0.06, 8, 24)),
+        weapon: powerupMats(0xffbe0b, glowTextures.gold),
+        shield: powerupMats(0x00ff9d, glowTextures.green)
+      }
+    };
+    return sharedAssets;
+  }
+
+  /** 從場景移除並 dispose 獨有 geometry/material；共用資產（shared）跳過。
+      Sprite 的 geometry 是 Three.js 全域共用的，絕不能 dispose。 */
+  function disposeObject(root) {
+    if (!root) return;
+    scene.remove(root);
+    root.traverse((obj) => {
+      if (obj.geometry && !obj.isSprite && !(obj.geometry.userData && obj.geometry.userData.shared)) {
+        obj.geometry.dispose();
+      }
+      const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+      mats.forEach((mat) => {
+        if (!(mat.userData && mat.userData.shared)) mat.dispose();
+      });
+    });
+  }
+
+  function obtainPlayerBullet(colorHex) {
+    const assets = getSharedAssets();
+    const mesh = playerBulletPool.pop() || new THREE.Mesh(assets.bulletGeo, assets.bulletMats.cyan);
+    mesh.material = colorHex === 0xffd166 ? assets.bulletMats.gold : assets.bulletMats.cyan;
+    mesh.visible = true;
+    return mesh;
+  }
+  function releasePlayerBullet(bullet) {
+    scene.remove(bullet.mesh);
+    if (playerBulletPool.length < POOL_CAPS.playerBullet) playerBulletPool.push(bullet.mesh);
+  }
+
+  function obtainEnemyBullet() {
+    const assets = getSharedAssets();
+    let group = enemyBulletPool.pop();
+    if (!group) {
+      group = new THREE.Group();
+      group.add(new THREE.Mesh(assets.enemyBulletGeo, assets.enemyBulletMat));
+      const glow = new THREE.Sprite(assets.enemyBulletGlowMat);
+      glow.scale.set(2.2, 2.2, 1);
+      group.add(glow);
+    }
+    group.visible = true;
+    return group;
+  }
+  function releaseEnemyBullet(bullet) {
+    scene.remove(bullet.mesh);
+    if (enemyBulletPool.length < POOL_CAPS.enemyBullet) enemyBulletPool.push(bullet.mesh);
+  }
+
+  function obtainParticle(geo, colorHex) {
+    let mesh = particlePool.pop();
+    if (!mesh) {
+      mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+        transparent: true, opacity: 1, blending: THREE.AdditiveBlending
+      }));
+    }
+    mesh.geometry = geo;
+    mesh.material.color.setHex(colorHex);
+    mesh.material.opacity = 1;
+    mesh.rotation.set(0, 0, 0);
+    mesh.scale.set(1, 1, 1);
+    mesh.visible = true;
+    return mesh;
+  }
+  function releaseParticle(particle) {
+    scene.remove(particle.mesh);
+    if (particlePool.length < POOL_CAPS.particle) particlePool.push(particle.mesh);
+    else particle.mesh.material.dispose(); // geometry 為共用，不 dispose
+  }
+
+  function obtainShockwave(colorHex) {
+    const assets = getSharedAssets();
+    let mesh = shockwavePool.pop();
+    if (!mesh) {
+      mesh = new THREE.Mesh(assets.shockwaveGeo, new THREE.MeshBasicMaterial({
+        side: THREE.DoubleSide, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending
+      }));
+    }
+    mesh.material.color.setHex(colorHex);
+    mesh.material.opacity = 0.9;
+    mesh.scale.set(1, 1, 1);
+    mesh.visible = true;
+    return mesh;
+  }
+  function releaseShockwave(shockwave) {
+    scene.remove(shockwave.mesh);
+    if (shockwavePool.length < POOL_CAPS.shockwave) shockwavePool.push(shockwave.mesh);
+    else shockwave.mesh.material.dispose(); // geometry 為共用，不 dispose
+  }
 
   /* ==========================================================================
      3. 本地最高分儲存 (含異常防護)
@@ -753,14 +938,8 @@
     }
     geo.computeVertexNormals();
 
-    const rockColors = [0x64748b, 0x78716c, 0x475569, 0x8b6f5c];
-    const color = rockColors[Math.floor(Math.random() * rockColors.length)];
-    const mat = new THREE.MeshStandardMaterial({
-      color,
-      roughness: 0.88,
-      metalness: 0.18,
-      flatShading: true
-    });
+    const asteroidMats = getSharedAssets().asteroidMats;
+    const mat = asteroidMats[Math.floor(Math.random() * asteroidMats.length)];
 
     const mesh = new THREE.Mesh(geo, mat);
     const spawnX = (Math.random() * 2 - 1) * (state.boundsX * 1.15);
@@ -791,27 +970,16 @@
   /** 建立會發射電漿彈的敵方無人機 / 攔截機 */
   function spawnEnemyDrone() {
     const group = new THREE.Group();
-
-    const hullMat = new THREE.MeshStandardMaterial({
-      color: 0x1e1b2e,
-      metalness: 0.72,
-      roughness: 0.3
-    });
-    const redGlowMat = new THREE.MeshBasicMaterial({ color: 0xff2a5f });
-    const trimMat = new THREE.MeshStandardMaterial({
-      color: 0xb91c1c,
-      metalness: 0.5,
-      roughness: 0.35
-    });
+    const assets = getSharedAssets().drone;
 
     // 核心機體
-    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), hullMat);
+    const core = new THREE.Mesh(assets.coreGeo, assets.hullMat);
     core.scale.set(1.1, 0.65, 1.75);
     group.add(core);
 
     // 前掠鐮刀翼
     [-1, 1].forEach((side) => {
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.12, 0.9), trimMat);
+      const wing = new THREE.Mesh(assets.wingGeo, assets.trimMat);
       wing.position.set(side * 1.25, 0, 0.15);
       wing.rotation.y = side * -0.42;
       wing.rotation.z = side * 0.18;
@@ -819,18 +987,11 @@
     });
 
     // 發光紅眼感測器
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), redGlowMat);
+    const eye = new THREE.Mesh(assets.eyeGeo, assets.redGlowMat);
     eye.position.set(0, 0.06, 1.05);
     group.add(eye);
 
-    const halo = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: glowTextures.red,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
+    const halo = new THREE.Sprite(assets.haloMat);
     halo.scale.set(2.4, 2.4, 1);
     halo.position.set(0, 0, 1.1);
     group.add(halo);
@@ -860,74 +1021,45 @@
   /** 建立隨波次升級的菁英敵機 (重型巡洋攔截艦) */
   function spawnEliteShip() {
     const group = new THREE.Group();
-
-    const armorMat = new THREE.MeshStandardMaterial({
-      color: 0x2e1065,
-      metalness: 0.78,
-      roughness: 0.25
-    });
-    const goldTrimMat = new THREE.MeshStandardMaterial({
-      color: 0xf59e0b,
-      emissive: 0x78350f,
-      emissiveIntensity: 0.45,
-      metalness: 0.8,
-      roughness: 0.2
-    });
-    const coreMat = new THREE.MeshBasicMaterial({ color: 0xff007f });
+    const assets = getSharedAssets().elite;
 
     // 重裝中央艦體
-    const mainHull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 3.8), armorMat);
+    const mainHull = new THREE.Mesh(assets.hullGeo, assets.armorMat);
     group.add(mainHull);
 
     // 雙側裝甲巨翼
     [-1, 1].forEach((side) => {
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.35, 2.2), armorMat);
+      const wing = new THREE.Mesh(assets.wingGeo, assets.armorMat);
       wing.position.set(side * 2.2, 0, -0.2);
       wing.rotation.z = side * -0.15;
       group.add(wing);
 
-      const canon = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 2.2, 8), goldTrimMat);
+      const canon = new THREE.Mesh(assets.canonGeo, assets.goldTrimMat);
       canon.rotateX(Math.PI / 2);
       canon.position.set(side * 2.6, -0.15, 0.9);
       group.add(canon);
     });
 
     // 旋轉能量環與核心
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(1.05, 0.1, 8, 24),
-      new THREE.MeshBasicMaterial({ color: 0xe879f9 })
-    );
+    const ring = new THREE.Mesh(assets.ringGeo, assets.ringMat);
     ring.position.set(0, 0.25, 1.45);
     group.add(ring);
 
-    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), coreMat);
+    const core = new THREE.Mesh(assets.coreGeo, assets.coreMat);
     core.position.set(0, 0.25, 1.45);
     group.add(core);
 
-    const halo = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: glowTextures.purple,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
+    const halo = new THREE.Sprite(assets.haloMat);
     halo.scale.set(4.5, 4.5, 1);
     halo.position.set(0, 0.2, 1.5);
     group.add(halo);
 
     // 3D 漂浮血量條
-    const hpBarBg = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.8, 0.28),
-      new THREE.MeshBasicMaterial({ color: 0x111827, side: THREE.DoubleSide })
-    );
+    const hpBarBg = new THREE.Mesh(assets.hpBgGeo, assets.hpBgMat);
     hpBarBg.position.set(0, 2.1, 0);
     group.add(hpBarBg);
 
-    const hpBarFill = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.68, 0.18),
-      new THREE.MeshBasicMaterial({ color: 0xff2a5f, side: THREE.DoubleSide })
-    );
+    const hpBarFill = new THREE.Mesh(assets.hpFillGeo, assets.hpFillMat);
     hpBarFill.position.set(0, 2.1, 0.04);
     group.add(hpBarFill);
 
@@ -960,34 +1092,17 @@
   function spawnPowerup(pos) {
     const isWeapon = Math.random() < 0.52;
     const type = isWeapon ? 'weapon' : 'shield';
-    const color = isWeapon ? 0xffbe0b : 0x00ff9d;
+    const assets = getSharedAssets().powerup;
+    const mats = assets[type];
 
     const group = new THREE.Group();
-    const crystal = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.75, 0),
-      new THREE.MeshPhongMaterial({
-        color,
-        emissive: color,
-        emissiveIntensity: 0.75,
-        shininess: 100
-      })
-    );
+    const crystal = new THREE.Mesh(assets.crystalGeo, mats.crystal);
     group.add(crystal);
 
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(1.15, 0.06, 8, 24),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8 })
-    );
+    const ring = new THREE.Mesh(assets.ringGeo, mats.ring);
     group.add(ring);
 
-    const halo = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: isWeapon ? glowTextures.gold : glowTextures.green,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
+    const halo = new THREE.Sprite(mats.halo);
     halo.scale.set(3.4, 3.4, 1);
     group.add(halo);
 
@@ -1014,13 +1129,7 @@
     sound.playLaser(isTriple);
 
     const createBolt = (offsetX, angleX = 0, colorHex = 0x00f3ff) => {
-      const geo = new THREE.CylinderGeometry(0.09, 0.09, 3.2, 6);
-      geo.rotateX(Math.PI / 2);
-      const mat = new THREE.MeshBasicMaterial({
-        color: colorHex,
-        blending: THREE.AdditiveBlending
-      });
-      const mesh = new THREE.Mesh(geo, mat);
+      const mesh = obtainPlayerBullet(colorHex);
       mesh.position.set(
         playerGroup.position.x + offsetX,
         playerGroup.position.y - 0.1,
@@ -1056,31 +1165,14 @@
 
   /** 敵機朝向玩家發射電漿球 */
   function fireEnemyPlasma(originPos, speed = 42, spreadAngle = 0) {
-    const group = new THREE.Group();
-    const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.42, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0xff3b6b })
-    );
-    group.add(core);
-
-    const glow = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: glowTextures.red,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
-    glow.scale.set(2.2, 2.2, 1);
-    group.add(glow);
-
+    const group = obtainEnemyBullet();
     group.position.copy(originPos);
     scene.add(group);
 
-    // 計算瞄準玩家的方向向量
-    const dir = new THREE.Vector3().subVectors(playerGroup.position, originPos).normalize();
+    // 計算瞄準玩家的方向向量（重用暫存向量）
+    const dir = _tmpVecA.subVectors(playerGroup.position, originPos).normalize();
     if (spreadAngle !== 0) {
-      dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), spreadAngle);
+      dir.applyAxisAngle(_axisY, spreadAngle);
     }
 
     enemyBullets.push({
@@ -1096,18 +1188,13 @@
   /** 建立多粒子 3D 爆炸與震盪波特效 */
   function createExplosion(pos, colorHex = 0xff7b00, scale = 1.0) {
     const count = Math.floor(18 * scale);
-    const debrisGeo = new THREE.OctahedronGeometry(0.24 * scale, 0);
+    const debrisGeo = getSharedAssets().debrisGeo;
 
     for (let i = 0; i < count; i++) {
       const isHot = Math.random() > 0.35;
-      const mat = new THREE.MeshBasicMaterial({
-        color: isHot ? colorHex : 0xffffff,
-        transparent: true,
-        opacity: 1,
-        blending: THREE.AdditiveBlending
-      });
-      const p = new THREE.Mesh(debrisGeo, mat);
+      const p = obtainParticle(debrisGeo, isHot ? colorHex : 0xffffff);
       p.position.copy(pos);
+      p.scale.set(scale, scale, scale);
 
       const speed = (6 + Math.random() * 22) * Math.sqrt(scale);
       const theta = Math.random() * Math.PI * 2;
@@ -1120,20 +1207,13 @@
         vy: Math.sin(phi) * Math.sin(theta) * speed,
         vz: Math.cos(phi) * speed,
         life: 0.45 + Math.random() * 0.4,
-        maxLife: 0.85
+        maxLife: 0.85,
+        baseScale: scale
       });
     }
 
     // 擴散能量衝擊環
-    const ringGeo = new THREE.RingGeometry(0.4, 0.72, 24);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: colorHex,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.9,
-      blending: THREE.AdditiveBlending
-    });
-    const ring = new THREE.Mesh(ringGeo, ringMat);
+    const ring = obtainShockwave(colorHex);
     ring.position.copy(pos);
     ring.lookAt(camera.position);
     scene.add(ring);
@@ -1148,15 +1228,9 @@
 
   /** 命中微小火花 */
   function createHitSparks(pos, colorHex = 0x00f3ff) {
-    const geo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+    const geo = getSharedAssets().sparkGeo;
     for (let i = 0; i < 6; i++) {
-      const mat = new THREE.MeshBasicMaterial({
-        color: colorHex,
-        transparent: true,
-        opacity: 1,
-        blending: THREE.AdditiveBlending
-      });
-      const m = new THREE.Mesh(geo, mat);
+      const m = obtainParticle(geo, colorHex);
       m.position.copy(pos);
       scene.add(m);
       particles.push({
@@ -1165,7 +1239,8 @@
         vy: (Math.random() - 0.5) * 18,
         vz: (Math.random() - 0.5) * 18,
         life: 0.22 + Math.random() * 0.12,
-        maxLife: 0.34
+        maxLife: 0.34,
+        baseScale: 1
       });
     }
   }
@@ -1273,18 +1348,16 @@
      ========================================================================== */
 
   function clearDynamicObjects() {
-    const removeList = (arr) => {
-      for (let i = 0; i < arr.length; i++) {
-        scene.remove(arr[i].mesh);
-      }
+    const releaseList = (arr, release) => {
+      for (let i = 0; i < arr.length; i++) release(arr[i]);
       arr.length = 0;
     };
-    removeList(playerBullets);
-    removeList(enemyBullets);
-    removeList(enemies);
-    removeList(powerups);
-    removeList(particles);
-    removeList(shockwaves);
+    releaseList(playerBullets, releasePlayerBullet);
+    releaseList(enemyBullets, releaseEnemyBullet);
+    releaseList(enemies, (e) => disposeObject(e.mesh));
+    releaseList(powerups, (pu) => disposeObject(pu.mesh));
+    releaseList(particles, releaseParticle);
+    releaseList(shockwaves, releaseShockwave);
   }
 
   function startGame() {
@@ -1308,6 +1381,11 @@
     state.enemySpawnTimer = 2.0;
     state.eliteSpawnTimer = 18.0;
 
+    input.movePointerId = null;
+    input.cameraPointerId = null;
+    input.pointerActive = false;
+    input.pointerShooting = false;
+    input.rightDragging = false;
     playerGroup.visible = true;
     playerGroup.position.set(0, -1.0, 0);
     playerGroup.rotation.set(0, 0, 0);
@@ -1326,6 +1404,12 @@
 
   function togglePause() {
     if (state.mode === 'playing') {
+      // 暫停時清掉拖曳/射擊狀態，避免恢復時戰機跳位或續射
+      input.movePointerId = null;
+      input.cameraPointerId = null;
+      input.pointerActive = false;
+      input.pointerShooting = false;
+      input.rightDragging = false;
       state.mode = 'paused';
       dom.screenPause.classList.add('visible');
     } else if (state.mode === 'paused') {
@@ -1438,31 +1522,52 @@
       input.keys[e.code] = false;
     });
 
-    // 畫布滑鼠事件 (左鍵射擊 + 移動跟隨 + 右鍵拖曳微調鏡頭角度)
+    // 畫布 Pointer Events（滑鼠/觸控/筆統一，多點觸控以 pointerId 分流）：
+    // 第一個落在畫布上的指標認領「移動拖曳」，之後的第二指不搶、不干擾；
+    // 閃避/HUD 按鈕是獨立 DOM 元素，其指標不會進到畫布，也不會清除移動狀態。
     const canvas = renderer.domElement;
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    canvas.addEventListener('mousedown', (e) => {
+    const releasePointer = (e) => {
+      // 滑鼠左右鍵共用同一個 pointerId：放開右鍵不能清掉左鍵拖曳，反之亦然
+      const releaseMove = e.pointerType !== 'mouse' || e.button === 0 || e.type === 'pointercancel';
+      const releaseCamera = e.pointerType !== 'mouse' || e.button === 2 || e.type === 'pointercancel';
+      if (releaseMove && e.pointerId === input.movePointerId) {
+        input.movePointerId = null;
+        input.pointerActive = false;
+        input.pointerShooting = false;
+      }
+      if (releaseCamera && e.pointerId === input.cameraPointerId) {
+        input.cameraPointerId = null;
+        input.rightDragging = false;
+      }
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
       sound.init();
-      if (e.button === 2) {
+      if (e.pointerType === 'mouse' && e.button === 2) {
+        if (input.cameraPointerId !== null) return;
+        input.cameraPointerId = e.pointerId;
         input.rightDragging = true;
         input.dragStartX = e.clientX;
         input.dragStartY = e.clientY;
-      } else if (e.button === 0 && state.mode === 'playing') {
-        input.controlMode = 'pointer';
-        input.pointerShooting = true;
-        updatePointerTarget(e.clientX, e.clientY, false);
+        return;
       }
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (state.mode !== 'playing') return;
+      if (input.movePointerId !== null) return; // 已有手指在拖曳，第二指不搶
+      e.preventDefault();
+      input.movePointerId = e.pointerId;
+      input.controlMode = 'pointer';
+      input.pointerActive = true;
+      input.pointerShooting = true;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      updatePointerTarget(e.clientX, e.clientY, e.pointerType !== 'mouse');
     });
 
-    window.addEventListener('mouseup', (e) => {
-      if (e.button === 2) input.rightDragging = false;
-      if (e.button === 0) input.pointerShooting = false;
-    });
-
-    window.addEventListener('mousemove', (e) => {
-      // 右鍵拖曳調整 3D 鏡頭角度
-      if (input.rightDragging) {
+    window.addEventListener('pointermove', (e) => {
+      // 右鍵拖曳調整 3D 鏡頭角度（只認領它的那個 pointerId）
+      if (e.pointerId === input.cameraPointerId && input.rightDragging) {
         const dx = e.clientX - input.dragStartX;
         const dy = e.clientY - input.dragStartY;
         input.dragStartX = e.clientX;
@@ -1474,48 +1579,38 @@
 
       if (state.mode !== 'playing') return;
 
-      // 超過些微移動門檻即無縫切換至滑鼠跟隨控制
+      // 拖曳移動：只跟認領移動的那一指
+      if (input.movePointerId !== null) {
+        if (e.pointerId !== input.movePointerId) return;
+        input.controlMode = 'pointer';
+        updatePointerTarget(e.clientX, e.clientY, e.pointerType !== 'mouse');
+        return;
+      }
+
+      // 無按壓的滑鼠懸停跟隨（原有手感，觸控不會觸發）
+      if (e.pointerType !== 'mouse' || e.buttons !== 0) return;
       const distMoved = Math.hypot(e.clientX - input.lastMouseX, e.clientY - input.lastMouseY);
       input.lastMouseX = e.clientX;
       input.lastMouseY = e.clientY;
-
       if (distMoved > 3 || input.controlMode === 'pointer') {
         input.controlMode = 'pointer';
         updatePointerTarget(e.clientX, e.clientY, false);
       }
     });
 
-    // 觸控事件 (手機與平板順暢拖曳控制與自動連發)
-    canvas.addEventListener(
-      'touchstart',
-      (e) => {
-        sound.init();
-        if (state.mode !== 'playing' || e.touches.length === 0) return;
-        e.preventDefault();
-        input.controlMode = 'pointer';
-        input.pointerActive = true;
-        input.pointerShooting = true;
-        const t = e.touches[0];
-        updatePointerTarget(t.clientX, t.clientY, true);
-      },
-      { passive: false }
-    );
+    // 放開/取消只釋放對應 pointerId：第二指放開不會停掉第一指的拖曳與射擊
+    window.addEventListener('pointerup', releasePointer);
+    window.addEventListener('pointercancel', releasePointer);
 
-    canvas.addEventListener(
-      'touchmove',
-      (e) => {
-        if (state.mode !== 'playing' || e.touches.length === 0) return;
-        e.preventDefault();
-        input.controlMode = 'pointer';
-        const t = e.touches[0];
-        updatePointerTarget(t.clientX, t.clientY, true);
-      },
-      { passive: false }
-    );
-
-    canvas.addEventListener('touchend', () => {
+    // 切到背景/鎖屏自動暫停，回來不會已經被打死；同時清掉殘留指標狀態
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return;
+      input.movePointerId = null;
+      input.cameraPointerId = null;
       input.pointerActive = false;
       input.pointerShooting = false;
+      input.rightDragging = false;
+      if (state.mode === 'playing') togglePause();
     });
 
     // UI 按鈕綁定
@@ -1527,7 +1622,29 @@
     dom.btnAutofire.addEventListener('click', toggleAutoFire);
     dom.btnMute.addEventListener('click', toggleMuteUI);
     dom.btnCamera.addEventListener('click', cycleCameraPreset);
+
+    // 離開大廳：先暫停再確認，誤觸不會直接走人；取消就留在暫停畫面
+    if (dom.btnLobbyHud) {
+      dom.btnLobbyHud.addEventListener('click', (e) => {
+        if (state.mode !== 'playing' && state.mode !== 'paused') return;
+        if (state.mode === 'playing') togglePause();
+        if (!window.confirm('要離開這一局、返回遊戲大廳嗎？')) e.preventDefault();
+      });
+    }
+
+    // 閃避鈕：pointerdown 按下即觸發（不等 click 放開，慢半拍）；
+    // stopPropagation 避免影響畫布拖曳，click 僅作鍵盤啟用的備援並防重複觸發。
+    let lastDashPointerAt = 0;
+    dom.btnDashMobile.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      lastDashPointerAt = performance.now();
+      sound.init();
+      triggerDash();
+      dom.btnDashMobile.blur();
+    });
     dom.btnDashMobile.addEventListener('click', () => {
+      if (performance.now() - lastDashPointerAt < 700) return;
       sound.init();
       triggerDash();
     });
@@ -1610,7 +1727,7 @@
       playerGroup.rotation.x = Math.sin(elapsed * 1.2) * 0.08;
 
       const menuCamX = Math.sin(elapsed * 0.25) * 4.5 + state.cameraOrbitX;
-      camera.position.lerp(new THREE.Vector3(menuCamX, 3.6 + state.cameraOrbitY, 18.5), dt * 2.5);
+      camera.position.lerp(_tmpVecA.set(menuCamX, 3.6 + state.cameraOrbitY, 18.5), dt * 2.5);
       camera.lookAt(0, -0.5, -10);
       return;
     }
@@ -1769,7 +1886,7 @@
       }
 
       if (hit || b.life <= 0 || b.mesh.position.z < -180) {
-        scene.remove(b.mesh);
+        releasePlayerBullet(b);
         playerBullets.splice(i, 1);
       }
     }
@@ -1852,9 +1969,9 @@
         }
       }
 
-      // 超出後方鏡頭範圍即回收
+      // 超出後方鏡頭範圍即回收（隕石獨有 geometry 在此 dispose）
       if (e.mesh.position.z > 26) {
-        scene.remove(e.mesh);
+        disposeObject(e.mesh);
         enemies.splice(i, 1);
       }
     }
@@ -1869,13 +1986,13 @@
 
       if (eb.mesh.position.distanceTo(playerGroup.position) < eb.radius + 1.15) {
         damagePlayer(15);
-        scene.remove(eb.mesh);
+        releaseEnemyBullet(eb);
         enemyBullets.splice(i, 1);
         continue;
       }
 
       if (eb.life <= 0 || eb.mesh.position.z > 26) {
-        scene.remove(eb.mesh);
+        releaseEnemyBullet(eb);
         enemyBullets.splice(i, 1);
       }
     }
@@ -1910,13 +2027,13 @@
           triggerScreenFlash('powerup', 0.28);
           showToast('🔥 獲得三向高能散射武器！', '#ffbe0b');
         }
-        scene.remove(p.mesh);
+        disposeObject(p.mesh);
         powerups.splice(i, 1);
         continue;
       }
 
       if (p.mesh.position.z > 24) {
-        scene.remove(p.mesh);
+        disposeObject(p.mesh);
         powerups.splice(i, 1);
       }
     }
@@ -1948,7 +2065,7 @@
       }
     }
 
-    scene.remove(e.mesh);
+    disposeObject(e.mesh);
     enemies.splice(index, 1);
   }
 
@@ -1963,11 +2080,11 @@
       p.mesh.rotation.y += dt * 5;
       p.life -= dt;
       p.mesh.material.opacity = Math.max(0, p.life / p.maxLife);
-      const s = Math.max(0.01, p.life / p.maxLife);
+      const s = Math.max(0.01, p.life / p.maxLife) * (p.baseScale || 1);
       p.mesh.scale.set(s, s, s);
 
       if (p.life <= 0) {
-        scene.remove(p.mesh);
+        releaseParticle(p);
         particles.splice(i, 1);
       }
     }
@@ -1979,7 +2096,7 @@
       sw.mesh.scale.set(grow, grow, 1);
       sw.mesh.material.opacity = Math.max(0, (sw.life / sw.maxLife) * 0.85);
       if (sw.life <= 0) {
-        scene.remove(sw.mesh);
+        releaseShockwave(sw);
         shockwaves.splice(i, 1);
       }
     }
@@ -1996,7 +2113,7 @@
     camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, dt * 7);
     camera.updateProjectionMatrix();
 
-    const targetPos = new THREE.Vector3(
+    const targetPos = _tmpVecA.set(
       preset.pos.x + playerGroup.position.x * 0.34 + state.cameraOrbitX,
       preset.pos.y + playerGroup.position.y * 0.28 + state.cameraOrbitY,
       preset.pos.z + extraDist
@@ -2010,7 +2127,7 @@
       camera.position.y += (Math.random() - 0.5) * state.shakeIntensity;
     }
 
-    const lookTarget = new THREE.Vector3(
+    const lookTarget = _tmpVecB.set(
       preset.look.x + playerGroup.position.x * 0.25,
       preset.look.y + playerGroup.position.y * 0.2,
       preset.look.z

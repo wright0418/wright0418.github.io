@@ -47,6 +47,7 @@
     .top-btns { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn {
       padding: 9px 15px;
+      min-height: 44px;
       border-radius: 12px;
       border: 1.5px solid rgba(99, 102, 241, 0.25);
       background: var(--card);
@@ -183,7 +184,8 @@
       font-size: 0.96rem;
       color: var(--text);
       box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
-      touch-action: manipulation;
+      min-height: 52px;
+      touch-action: none;
       user-select: none;
       -webkit-user-select: none;
     }
@@ -196,9 +198,22 @@
     .m-btn-morph:active { background: linear-gradient(135deg, #db2777, #7c3aed); }
 
     @media (max-width: 680px) {
-      .side-panel { width: 100%; max-width: 340px; }
-      #board { max-width: calc(100vw - 44px); height: auto; }
-      .mobile-controls { display: grid; }
+      body { padding: 8px; }
+      .topbar { margin-bottom: 8px; }
+      .title-group h1 { font-size: 1.05rem; }
+      .title-group span { display: none; }
+      .game-layout { gap: 8px; }
+      .board-wrap { order: 1; padding: 6px; }
+      .mobile-controls { order: 2; display: grid; margin-top: 0; width: 100%; max-width: 360px; }
+      .side-panel { order: 3; width: 100%; max-width: 360px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .side-panel .panel-card { padding: 8px 10px; }
+      .side-panel .panel-card:first-child { grid-column: 1 / -1; }
+      .stats-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      .stat-val { font-size: 1.05rem; }
+      .hint-list { display: none; }
+      canvas#next-canvas { width: 56px; height: 56px; }
+      #board { width: min(calc(100vw - 44px), 300px, calc((100dvh - 330px) * 0.5)); min-width: 180px; height: auto; }
+      .overlay { inset: 6px; }
     }
     @media (hover: none) and (pointer: coarse) {
       .mobile-controls { display: grid; }
@@ -504,6 +519,7 @@
           running = false;
           ovTitle.textContent = '遊戲結束';
           ovDesc.textContent = `本次分數：${score} 分 · 共消除 ${lines} 行！`;
+          overlayResume = false;
           btnStart.textContent = '🔥 再玩一次';
           overlay.classList.remove('hidden');
         }
@@ -641,22 +657,30 @@
         animId = requestAnimationFrame(loop);
       }
 
-      btnStart.addEventListener('click', startGame);
-      document.getElementById('btn-restart').addEventListener('click', startGame);
+      let overlayResume = false;
+      function pauseGame() {
+        if (!running || paused) return;
+        paused = true; overlayResume = true;
+        ovTitle.textContent = '遊戲暫停';
+        ovDesc.textContent = '點擊下方按鈕或再按一次暫停鍵繼續遊玩。';
+        btnStart.textContent = '▶ 繼續遊戲';
+        overlay.classList.remove('hidden');
+        updateUI();
+      }
+      function resumeGame() {
+        if (!running) return;
+        paused = false; overlayResume = false;
+        overlay.classList.add('hidden');
+        lastTime = performance.now();
+        updateUI();
+      }
+      btnStart.addEventListener('click', () => { if (overlayResume && running) resumeGame(); else startGame(); });
+      document.getElementById('btn-restart').addEventListener('click', () => { overlayResume = false; startGame(); });
       document.getElementById('btn-pause').addEventListener('click', () => {
         if (!running) return;
-        paused = !paused;
-        if (paused) {
-          ovTitle.textContent = '遊戲暫停';
-          ovDesc.textContent = '點擊下方按鈕或再按一次暫停鍵繼續遊玩。';
-          btnStart.textContent = '▶ 繼續遊戲';
-          btnStart.onclick = () => { paused = false; overlay.classList.add('hidden'); btnStart.onclick = startGame; updateUI(); };
-          overlay.classList.remove('hidden');
-        } else {
-          overlay.classList.add('hidden');
-        }
-        updateUI();
+        if (paused) resumeGame(); else pauseGame();
       });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
       btnMorph.addEventListener('click', triggerMorph);
 
       window.addEventListener('keydown', (e) => {
@@ -677,17 +701,32 @@
         }
       });
 
+      function doAction(act) {
+        if (!running || paused || !current) return;
+        if (act === 'left' && !collide(current.matrix, current.x - 1, current.y)) current.x--;
+        if (act === 'right' && !collide(current.matrix, current.x + 1, current.y)) current.x++;
+        if (act === 'down') drop();
+        if (act === 'rotate') rotateCurrent();
+        if (act === 'drop') hardDrop();
+        if (act === 'morph') triggerMorph();
+      }
       document.querySelectorAll('.m-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (!running || paused) return;
+        let delayTimer = null, repeatTimer = null, activePointer = null;
+        const stop = () => { clearTimeout(delayTimer); clearInterval(repeatTimer); delayTimer = repeatTimer = null; activePointer = null; };
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          if (activePointer !== null) return;
+          activePointer = e.pointerId;
+          try { btn.setPointerCapture(e.pointerId); } catch (_) {}
           const act = btn.dataset.act;
-          if (act === 'left' && !collide(current.matrix, current.x - 1, current.y)) current.x--;
-          if (act === 'right' && !collide(current.matrix, current.x + 1, current.y)) current.x++;
-          if (act === 'down') drop();
-          if (act === 'rotate') rotateCurrent();
-          if (act === 'drop') hardDrop();
-          if (act === 'morph') triggerMorph();
+          doAction(act);
+          if (act === 'left' || act === 'right' || act === 'down') {
+            delayTimer = setTimeout(() => { repeatTimer = setInterval(() => doAction(act), act === 'down' ? 45 : 50); }, 170);
+          }
         });
+        ['pointerup','pointercancel','lostpointercapture'].forEach(ev =>
+          btn.addEventListener(ev, (e) => { if (e.pointerId === activePointer) stop(); }));
+        btn.addEventListener('contextmenu', (e) => e.preventDefault());
       });
 
       drawBoard();
