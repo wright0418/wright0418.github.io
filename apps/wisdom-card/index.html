@@ -80,7 +80,7 @@
       <div class="seal">智</div>
       <div class="ft">人生智慧卡</div>
       <div class="fs">LIFE WISDOM DECK</div>
-      <div class="hint" id="frontHint">今日主牌，點我翻開</div>
+      <div class="hint" id="frontHint">點我翻開，隨機抽一張</div>
     </div>
     <div class="face back-face">
       <span class="tag" id="tag"></span>
@@ -92,7 +92,7 @@
         <p id="example"></p>
       </div>
       <div class="action">
-        <div class="al">今日小行動</div>
+        <div class="al">小行動</div>
         <p id="action"></p>
       </div>
     </div>
@@ -171,15 +171,28 @@ const CARDS = [
 ];
 
 const $ = id => document.getElementById(id);
-let current = 0, flipped = false;
+let current = -1, flipped = false, revealed = false;
 
-function dailyIndex() {
-  const d = new Date();
-  const seed = d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate();
-  return seed % CARDS.length;
+/* 每次載入、每次翻牌都隨機抽一張，並避免跟上一張重複。
+   上一張記在 localStorage，重新整理也不會連續抽到同一張。 */
+function randomIndex(exclude) {
+  let next;
+  do { next = Math.floor(Math.random() * CARDS.length); }
+  while (CARDS.length > 1 && next === exclude);
+  return next;
+}
+function lastShown() {
+  try {
+    const v = parseInt(localStorage.getItem("wisdom-card-last"), 10);
+    return Number.isInteger(v) && v >= 0 && v < CARDS.length ? v : -1;
+  } catch (e) { return -1; }
+}
+function remember(i) {
+  try { localStorage.setItem("wisdom-card-last", String(i)); } catch (e) {}
 }
 function show(i) {
   current = i;
+  remember(i);
   const c = CARDS[i];
   $("tag").textContent = c.source;
   $("word").textContent = c.word;
@@ -193,6 +206,8 @@ function show(i) {
   $("count").textContent = "共 " + CARDS.length + " 張";
 }
 function flip() {
+  if (!flipped && revealed) show(randomIndex(current)); /* 翻回正面後再翻，換一張新的 */
+  if (!flipped) revealed = true;
   flipped = !flipped;
   $("card").classList.toggle("flipped", flipped);
 }
@@ -208,18 +223,23 @@ $("scene").addEventListener("keydown", e => {
   if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
 });
 $("drawBtn").addEventListener("click", () => {
-  let next;
-  do { next = Math.floor(Math.random() * CARDS.length); }
-  while (CARDS.length > 1 && next === current);
-  if (flipped) { flip(); setTimeout(() => { show(next); flip(); }, 340); }
-  else { show(next); flip(); }
-  $("frontHint").textContent = "點我翻開";
+  const next = randomIndex(current);
+  revealed = true;
+  if (flipped) {
+    flipped = false;
+    $("card").classList.remove("flipped");
+    setTimeout(() => { show(next); flipped = true; $("card").classList.add("flipped"); }, 340);
+  } else {
+    show(next);
+    flipped = true;
+    $("card").classList.add("flipped");
+  }
 });
 $("copyBtn").addEventListener("click", async () => {
   const c = CARDS[current];
   const text = "【" + c.word + "】" + c.truth +
                (c.example ? "\n生活例子：" + c.example : "") +
-               "\n今日小行動：" + c.action +
+               "\n小行動：" + c.action +
                "\n— 人生智慧卡 https://wright0418.github.io/apps/wisdom-card/";
   try {
     await navigator.clipboard.writeText(text);
@@ -233,7 +253,7 @@ $("copyBtn").addEventListener("click", async () => {
   setTimeout(() => $("toast").textContent = "", 2600);
 });
 
-show(dailyIndex());
+show(randomIndex(lastShown()));
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
