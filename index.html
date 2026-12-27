@@ -16,14 +16,15 @@
   <link rel="stylesheet" href="assets/css/site.css" />
   <style>
     .social-row{display:flex;gap:12px;flex-wrap:wrap}
-    .social-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border-radius:999px;background:var(--paper-surface);border:1px solid var(--line-strong);font-weight:700;font-size:1rem;transition:transform .22s ease,border-color .22s ease,color .22s ease}
+    .social-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:14px 26px;border-radius:999px;background:var(--paper-surface);border:1px solid var(--line-strong);font-weight:700;font-size:1.04rem;transition:transform .22s ease,border-color .22s ease,color .22s ease}
     .social-btn:hover{transform:translateY(-2px);border-color:var(--forest);color:var(--forest)}
-    .social-btn .arr{color:var(--copper);font-family:var(--font-mono)}
+    .social-btn .arr{color:var(--copper-text);font-family:var(--font-mono)}
     .note-list{list-style:none;display:flex;flex-direction:column}
-    .note-list li{padding:16px 4px;border-bottom:1px solid var(--line-soft);font-family:var(--font-serif);font-size:1.12rem;line-height:1.6}
+    .note-list li{padding:15px 4px;border-bottom:1px solid var(--line-soft);font-family:var(--font-serif);font-size:1.1rem;line-height:1.7}
     .note-list li:first-child{padding-top:4px}
-    .note-list .note-tag{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.12em;color:var(--copper);display:block;margin-bottom:4px}
+    .note-list .note-tag{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.12em;color:var(--copper-text);display:block;margin-bottom:5px}
     .home-panel{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+    @media (max-width:600px){.social-btn{flex:1 1 100%}.home-panel .btn{flex:1 1 100%}}
   </style>
 </head>
 <body>
@@ -57,9 +58,11 @@
             不去嘗試，連基本機會的門票都沒有。
           </h1>
           <p class="hero-lead">
-            做了近三十年工程，現在做晶片架構，習慣先把問題和邊界定義清楚，再動手。
-            工作之外，我健行、動手做東西，也善用 AI agent 幫忙——工具是拿來用的，不是被它牽著走的。
-            這裡是我的總路口：去哪裡找我、我做的東西、最近在想的事，都從這裡進。
+            做了近三十年工程，現在做晶片架構。習慣先把問題和邊界定義清楚，再動手。
+          </p>
+          <p class="hero-lead hero-lead-end">
+            工作之外，我健行、動手做東西，也善用 AI agent——工具是拿來用的，不是被它牽著走的。
+            這裡是總路口，都從這裡進。
           </p>
           <div class="btn-row">
             <a href="pages/about.html" class="btn btn-primary"><span>認識奇峯</span><span aria-hidden="true">→</span></a>
@@ -135,7 +138,7 @@
               <div class="work-top"><span class="work-index">WORK 01</span><span class="work-badge">118 條步道</span></div>
               <h3 class="work-title">登山計畫小秘書</h3>
               <div class="work-sub">HIKING SECRETARY</div>
-              <p class="work-desc">步道那麼多，不知道走哪一條？比較、計畫、紀錄都在這裡，資料存在你自己的 Google，不用交給別人保管。</p>
+              <p class="work-desc">步道那麼多，不知道走哪一條？比較、計畫、紀錄都在這裡，資料存在你自己的 Google。</p>
             </div>
             <div class="work-footer"><span>開啟小秘書</span><span class="work-arrow" aria-hidden="true">→</span></div>
           </a>
@@ -153,7 +156,7 @@
               <div class="work-top"><span class="work-index">WORK 03</span><span class="work-badge">慢慢長大中</span></div>
               <h3 class="work-title">人生智慧卡</h3>
               <div class="work-sub">LIFE WISDOM DECK</div>
-              <p class="work-desc">卡住的時候翻一張：一句道理、一個生活例子、一個小行動。從零開始，一天加一張，是我們每天聊出來的智慧。</p>
+              <p class="work-desc">卡住的時候翻一張：一句道理、一個生活例子、一個小行動。一天加一張，慢慢長大。</p>
             </div>
             <div class="work-footer"><span>翻一張卡</span><span class="work-arrow" aria-hidden="true">→</span></div>
           </a>

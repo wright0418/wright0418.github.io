@@ -1,33 +1,90 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>作品｜奇峯 (Wright)</title>
-<meta name="description" content="奇峯 (Wright) 做的東西：登山計畫小秘書、健行出發前檢查、人生智慧卡與小遊戲。" />
-<style>
-  body{font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;margin:0;background:#f7f4ee;color:#1c1e1d}
-  main{max-width:640px;margin:0 auto;padding:32px 20px 48px}
-  .back{font-size:.9rem;font-weight:600;color:#1e352f;text-decoration:none}
-  h1{font-size:1.6rem;margin:14px 0 8px;font-family:'Noto Serif TC',Georgia,serif}
-  p.sub{color:#525754;margin:0 0 24px;line-height:1.7}
-  a.card{display:block;background:#fffdf9;border:1px solid #e3ded2;border-radius:14px;padding:18px 20px;margin:0 0 14px;text-decoration:none;color:inherit}
-  a.card:active{background:#faf7ef}
-  .t{font-size:1.15rem;font-weight:700;margin:0 0 4px}
-  .d{color:#525754;font-size:.95rem;margin:0;line-height:1.65}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>作品｜奇峯 (Wright)</title>
+  <meta name="description" content="奇峯 (Wright) 做的東西：登山計畫小秘書、健行出發前檢查、人生智慧卡與小遊戲。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="zh_TW" />
+  <meta property="og:title" content="作品｜奇峯 (Wright)" />
+  <meta property="og:description" content="每個作品解決一個問題，點進去就能用。" />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/site.css" />
 </head>
 <body>
-<main>
-  <a class="back" href="../index.html">← 回總路口</a>
-  <h1>我做的東西</h1>
-  <p class="sub">每個作品解決一個問題，點進去就能用。</p>
-  <a class="card" href="hiking-secretary/"><p class="t">登山計畫小秘書</p><p class="d">步道那麼多，不知道走哪一條？118 條步道比較、計畫與紀錄，資料存在你自己的 Google。</p></a>
-  <a class="card" href="hiking-check/"><p class="t">健行出發前檢查</p><p class="d">出發前一頁查完：週末降雨、附近 YouBike、大眾運輸怎麼去。免登入、不記錄。</p></a>
-  <a class="card" href="wisdom-card/"><p class="t">人生智慧卡</p><p class="d">卡住的時候翻一張：一句道理、一個生活例子、一個小行動。從零開始，一天加一張。</p></a>
-  <a class="card" href="../games/"><p class="t">遊戲大廳</p><p class="d">自己做的小遊戲，手機、電腦打開瀏覽器就能玩。</p></a>
-  <a class="card" href="bee-game/"><p class="t">小蜜蜂遊戲</p><p class="d">手機觸控的復古射擊遊戲，滑動移動、按住發射。</p></a>
-  <a class="card" href="google-db-test/"><p class="t">Google 個人資料庫實驗</p><p class="d">登入自己的 Google，把紀錄存在自己的試算表裡，不用架後台保管別人的資料。</p></a>
-</main>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="../index.html" class="brand-mark" aria-label="回首頁">
+        <span class="brand-monogram">峯</span>
+        <span class="brand-label"><strong>奇峯 · Wright</strong><span>THE CROSSROADS</span></span>
+      </a>
+      <nav class="nav-menu" aria-label="主要導覽">
+        <a href="../index.html" class="nav-link">首頁</a>
+        <a href="../pages/about.html" class="nav-link">關於我</a>
+        <a href="index.html" class="nav-link active">作品</a>
+        <a href="wisdom-card/index.html" class="nav-link">智慧卡</a>
+        <a href="../games/index.html" class="nav-link">遊戲大廳</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <div class="eyebrow">THINGS I MADE</div>
+        <h1>我做的東西</h1>
+        <p>每個作品解決一個問題，點進去就能用。不用下載，手機打開瀏覽器就行。</p>
+      </div>
+    </section>
+    <section class="section">
+      <div class="container">
+        <div class="editorial-grid-2">
+          <a href="hiking-secretary/" class="work-card theme-card"><div>
+            <div class="work-top"><span class="work-index">WORK 01</span><span class="work-badge">118 條步道</span></div>
+            <h2 class="work-title">登山計畫小秘書</h2><div class="work-sub">HIKING SECRETARY</div>
+            <p class="work-desc">步道那麼多，不知道走哪一條？比較、計畫、紀錄都在這裡，資料存在你自己的 Google。</p></div>
+            <div class="work-footer"><span>開啟小秘書</span><span class="work-arrow" aria-hidden="true">→</span></div></a>
+          <a href="hiking-check/" class="work-card theme-card"><div>
+            <div class="work-top"><span class="work-index">WORK 02</span><span class="work-badge">免登入・不記錄</span></div>
+            <h2 class="work-title">健行出發前檢查</h2><div class="work-sub">BEFORE YOU GO</div>
+            <p class="work-desc">出發前一頁查完：週末降雨、附近 YouBike、大眾運輸怎麼去。無毒無記錄，安心服用。</p></div>
+            <div class="work-footer"><span>出發前查一次</span><span class="work-arrow" aria-hidden="true">→</span></div></a>
+          <a href="wisdom-card/" class="work-card theme-wisdom"><div>
+            <div class="work-top"><span class="work-index">WORK 03</span><span class="work-badge">慢慢長大中</span></div>
+            <h2 class="work-title">人生智慧卡</h2><div class="work-sub">LIFE WISDOM DECK</div>
+            <p class="work-desc">卡住的時候翻一張：一句道理、一個生活例子、一個小行動。一天加一張，慢慢長大。</p></div>
+            <div class="work-footer"><span>翻一張卡</span><span class="work-arrow" aria-hidden="true">→</span></div></a>
+          <a href="../games/" class="work-card theme-game"><div>
+            <div class="work-top"><span class="work-index">WORK 04</span><span class="work-badge">手機可玩</span></div>
+            <h2 class="work-title">遊戲大廳</h2><div class="work-sub">ARCADE</div>
+            <p class="work-desc">自己做的小遊戲，手機、電腦打開瀏覽器就能玩。不用下載，玩完就走。</p></div>
+            <div class="work-footer"><span>進遊戲大廳</span><span class="work-arrow" aria-hidden="true">→</span></div></a>
+          <a href="bee-game/" class="work-card theme-lab"><div>
+            <div class="work-top"><span class="work-index">WORK 05</span><span class="work-badge">觸控遊戲</span></div>
+            <h2 class="work-title">小蜜蜂遊戲</h2><div class="work-sub">BEE GAME</div>
+            <p class="work-desc">手機觸控的復古射擊遊戲，滑動移動、按住發射。</p></div>
+            <div class="work-footer"><span>開始玩</span><span class="work-arrow" aria-hidden="true">→</span></div></a>
+          <a href="google-db-test/" class="work-card theme-lab"><div>
+            <div class="work-top"><span class="work-index">WORK 06</span><span class="work-badge">實驗中</span></div>
+            <h2 class="work-title">Google 個人資料庫實驗</h2><div class="work-sub">PERSONAL DATABASE</div>
+            <p class="work-desc">登入自己的 Google，把紀錄存在自己的試算表裡，不用架後台保管別人的資料。</p></div>
+            <div class="work-footer"><span>看實驗</span><span class="work-arrow" aria-hidden="true">→</span></div></a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 奇峯 (Wright). All Rights Reserved.</div>
+      <div class="footer-links">
+        <a href="../index.html">首頁</a>
+        <a href="../pages/about.html">關於我</a>
+        <a href="https://github.com/wright0418" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

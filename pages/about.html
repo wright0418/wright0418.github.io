@@ -16,12 +16,16 @@
   <link rel="stylesheet" href="../assets/css/site.css" />
   <style>
     .story{max-width:720px}
-    .story p{font-size:1.02rem;color:var(--ink-sub);line-height:1.95;margin-bottom:18px}
+    .story p{font-size:1.06rem;color:var(--ink-sub);line-height:1.86;margin-bottom:16px}
+    .story h2{font-family:var(--font-serif);font-size:1.32rem;font-weight:700;line-height:1.4;margin:0 0 12px}
+    .story .eyebrow{margin-top:38px}
+    .story .eyebrow:first-child{margin-top:0}
     .story p strong{color:var(--ink-main)}
     .social-row{display:flex;gap:12px;flex-wrap:wrap}
-    .social-btn{display:inline-flex;align-items:center;gap:10px;padding:12px 22px;border-radius:999px;background:var(--paper-surface);border:1px solid var(--line-strong);font-weight:700;transition:transform .22s ease,border-color .22s ease,color .22s ease}
+    .social-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:14px 26px;font-size:1.04rem;border-radius:999px;background:var(--paper-surface);border:1px solid var(--line-strong);font-weight:700;transition:transform .22s ease,border-color .22s ease,color .22s ease}
     .social-btn:hover{transform:translateY(-2px);border-color:var(--forest);color:var(--forest)}
-    .social-btn .arr{color:var(--copper);font-family:var(--font-mono)}
+    .social-btn .arr{color:var(--copper-text);font-family:var(--font-mono)}
+    @media (max-width:600px){.social-btn{flex:1 1 100%}}
   </style>
 </head>
 <body>
@@ -56,13 +60,16 @@
     <section class="section">
       <div class="container story">
         <div class="eyebrow">01 / 底層邏輯</div>
+        <h2>先定義問題，再談解法</h2>
         <p>
           我的工作是晶片架構，做了近三十年。這個行業教我一件事：<strong>先定義問題與邊界，再談解法</strong>。
-          問題定義錯了，跑得越快，撞牆越快。電路圖也一樣——它不只是把線接對，
-          還要承載設計的構想，讓看的人讀得懂。畫圖，是一種表達。
+          問題定義錯了，跑得越快，撞牆越快。</p>
+        <p>
+          電路圖也一樣——它不只是把線接對，還要承載設計的構想，讓看的人讀得懂。畫圖，是一種表達。
         </p>
 
         <div class="eyebrow">02 / 動手做</div>
+        <h2>做出來、能用、每天用得到</h2>
         <p>
           我喜歡自己做東西。螢幕架自己做、開發板自己畫、小工具自己寫。
           價格不是重點，重點是<strong>合不合用、順不順手</strong>——貴不貴，要看它站在哪個位置。
@@ -70,13 +77,16 @@
         </p>
 
         <div class="eyebrow">03 / 走出去</div>
+        <h2>一個人慢慢走</h2>
         <p>
-          週末我多半在山裡。低海拔、近城市的步道，一個人慢慢走，搭火車、騎 YouBike，
-          不趕路。走路的時候想事情，常常比坐在桌前清楚。
+          週末我多半在山裡。低海拔、近城市的步道，一個人慢慢走，搭火車、騎 YouBike，不趕路。
+          走路的時候想事情，常常比坐在桌前清楚。</p>
+        <p>
           登山計畫小秘書和健行出發前檢查，就是這樣走出來的工具。
         </p>
 
         <div class="eyebrow">04 / 閱讀與思考</div>
+        <h2>把句子變成行動</h2>
         <p>
           我讀思維模型，也讀心理學。查理蒙格教我反過來想，阿德勒教我往前多走一步。
           讀到打動我的句子，我會把它變成一張卡、一個小行動——
@@ -85,9 +95,11 @@
         </p>
 
         <div class="eyebrow">05 / 善用 AI</div>
+        <h2>工具是拿來用的</h2>
         <p>
           我每天用 AI agent 做事：查資料、寫程式、整理想法。但我先把話說在前面——
-          <strong>AI 可以反問我、挑戰我，不必跟著我的話走</strong>。
+          <strong>AI 可以反問我、挑戰我，不必跟著我的話走</strong>。</p>
+        <p>
           劇本可以查，經歷不能查；最後的判斷，還是人的事。善用工具，不被工具牽著走。
         </p>
       </div>
