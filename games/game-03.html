@@ -132,14 +132,70 @@
       max-width: 780px;
       display: flex;
       justify-content: center;
+      align-items: stretch;
+      gap: 10px;
       margin-top: 12px;
     }
+    /* 專屬滑動區：手指在遊戲畫面下方滑，完全不遮球與彈板 */
+    #drag-pad {
+      flex: 1;
+      min-height: 76px;
+      border-radius: 16px;
+      border: 2px dashed rgba(99, 102, 241, 0.45);
+      background: rgba(255, 255, 255, 0.75);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 12px 10px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--text);
+      text-align: center;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      cursor: ew-resize;
+    }
+    #drag-pad small { font-weight: 700; color: var(--sub); font-size: 0.78rem; }
+    #drag-pad.active { background: rgba(224, 242, 254, 0.95); border-color: var(--cyan); }
+    #drag-track {
+      position: relative;
+      width: 88%;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(99, 102, 241, 0.22);
+    }
+    #drag-thumb {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 34px;
+      height: 14px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
     #btn-launch {
-      min-height: 52px;
-      min-width: 200px;
+      min-height: 76px;
+      min-width: 128px;
       font-size: 1.05rem;
       border-radius: 16px;
       touch-action: manipulation;
+    }
+    @media (max-width: 600px) {
+      body { padding: 10px 8px; }
+      .topbar { margin-bottom: 8px; }
+      .hud-bar { gap: 6px; margin-bottom: 8px; }
+      .hud-box { padding: 6px 4px; }
+      .hud-box .val { font-size: 1.05rem; }
+      .stage-wrap { padding: 6px; }
+      canvas#game { max-width: calc(100vw - 28px); }
+      .overlay, .pause-badge { inset: 6px; }
+      .control-bar { margin-top: 8px; }
+      #btn-launch { min-width: 104px; }
+      .footer-tip { font-size: 0.78rem; }
     }
     .pause-badge {
       position: absolute;
@@ -201,11 +257,15 @@
   </main>
 
   <div class="control-bar">
+    <div id="drag-pad" role="slider" aria-label="左右滑動控制彈板">
+      <span>👆 在這裡左右滑動控制彈板<br /><small>手指在畫面下方，不擋球；滑動定位、放開不發射</small></span>
+      <div id="drag-track"><div id="drag-thumb"></div></div>
+    </div>
     <button id="btn-launch" class="btn btn-primary" type="button" disabled>🚀 發射</button>
   </div>
 
   <div class="footer-tip">
-    操作方式：拖曳定位彈板（手指可在畫面上方拖，不必壓住彈板；放開不會發射）· 輕點畫面或按「🚀 發射」才射出 · ⏸ 暫停鈕 / P 鍵暫停 · 鍵盤 ← → 移動、空白鍵發射
+    操作方式：在下方滑動區左右滑控制彈板（手指不必碰遊戲畫面，不會蓋到球）· 輕點滑動區/畫面或按「🚀 發射」才射出 · ⏸ 暫停鈕 / P 鍵暫停 · 鍵盤 ← → 移動、空白鍵發射
   </div>
 
   <script>
@@ -238,9 +298,11 @@
       let lastTime = null;
       let bricks = [];
       let particles = [];
-      let paddle = { x: W / 2, y: H - 30, w: 120, h: 14 };
+      // 彈板上移（H-42）：下方留白，球回彈板時離手指更遠、看得清楚
+      let paddle = { x: W / 2, y: H - 42, w: 120, h: 14 };
       // 速度單位一律 px/秒（原 6.2px/frame @60Hz = 372px/s），與螢幕更新率無關
-      let ball = { x: W / 2, y: H - 48, vx: 0, vy: 0, r: 9, speed: 372, stuck: true };
+      // 球半徑 10（手機顯示約 5px 半徑）＋描邊發光，比較好追
+      let ball = { x: W / 2, y: H - 60, vx: 0, vy: 0, r: 10, speed: 372, stuck: true };
       let keys = { left: false, right: false };
 
       bestEl.textContent = best;
@@ -614,26 +676,49 @@
           ctx.font = 'bold 25px "Noto Sans TC", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          const hint = '拖曳定位 · 輕點或按「發射」射出';
+          const hint = '在下方滑動區定位 · 輕點或按「發射」';
           const tw = ctx.measureText(hint).width;
           ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
           ctx.beginPath();
-          ctx.roundRect(W / 2 - tw / 2 - 16, H - 92, tw + 32, 40, 20);
+          ctx.roundRect(W / 2 - tw / 2 - 16, H - 122, tw + 32, 40, 20);
           ctx.fill();
           ctx.fillStyle = '#fff';
-          ctx.fillText(hint, W / 2, H - 71);
+          ctx.fillText(hint, W / 2, H - 101);
           ctx.restore();
         }
 
-        // 繪製球體
+        // 彈板定位淡線：球飛行時也能一眼找到彈板位置
+        if (running && !paused && !ball.stuck) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(2, 132, 199, 0.20)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 7]);
+          ctx.beginPath();
+          ctx.moveTo(paddle.x, paddle.y - paddle.h / 2 - 4);
+          ctx.lineTo(paddle.x, paddle.y - 74);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 繪製球體（深色描邊＋發光，手機小畫面也追得到）
+        ctx.save();
+        ctx.shadowColor = 'rgba(236, 72, 153, 0.65)';
+        ctx.shadowBlur = 12;
         ctx.fillStyle = '#ec4899';
         ctx.beginPath();
         ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#9d174d';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
         ctx.beginPath();
-        ctx.arc(ball.x - 2.5, ball.y - 2.5, 3, 0, Math.PI * 2);
+        ctx.arc(ball.x - 3, ball.y - 3, 3.2, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+
+        syncDragThumb();
       }
 
       function updateParticles(dt) {
@@ -681,50 +766,73 @@
         }
       }
 
-      // 定位與發射分離：
-      // - 按下/拖曳只定位（相對拖曳：手指可在畫面上方，不必壓住彈板，也不跳位）
-      // - 拖曳後放開不發射；輕點（短按、幾乎沒移動）放開才發射，或按「🚀 發射」鈕
-      let activePointerId = null;
-      let dragStart = null; // { clientX, clientY, paddleX, time, moved }
-
-      canvas.addEventListener('pointerdown', (e) => {
-        if (activePointerId !== null) return; // 只認第一根手指
-        activePointerId = e.pointerId;
-        dragStart = { clientX: e.clientX, clientY: e.clientY, paddleX: paddle.x, time: performance.now(), moved: 0 };
-        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-        e.preventDefault();
-      });
-
-      canvas.addEventListener('pointermove', (e) => {
-        if (paused) return;
-        if (e.pointerType === 'mouse' && e.buttons === 0) {
-          // 滑鼠懸停：絕對定位
-          const rect = canvas.getBoundingClientRect();
-          paddle.x = clampPaddleX((e.clientX - rect.left) * (W / rect.width));
-          syncStuckBall();
-          return;
-        }
-        if (e.pointerId !== activePointerId || !dragStart) return;
-        const rect = canvas.getBoundingClientRect();
-        const dx = e.clientX - dragStart.clientX;
-        const dy = e.clientY - dragStart.clientY;
-        dragStart.moved = Math.max(dragStart.moved, Math.hypot(dx, dy));
-        paddle.x = clampPaddleX(dragStart.paddleX + dx * (W / rect.width));
-        syncStuckBall();
-        e.preventDefault();
-      });
-
-      function endPointer(e, cancelled) {
-        if (e.pointerId !== activePointerId) return;
-        const wasTap = !cancelled && dragStart &&
-          performance.now() - dragStart.time < 400 && dragStart.moved < 12;
-        activePointerId = null;
-        dragStart = null;
-        if (wasTap) launchBall(); // 輕點放開才發射；拖曳瞄準放開不射
+      // 觸控點與彈板解耦（手指不遮球）：
+      // - 主要操作在畫布下方的專屬滑動區，手指完全離開遊戲畫面
+      // - 畫布上拖曳仍可用（相對拖曳，不跳位）；滑鼠懸停絕對定位
+      // - 相對拖曳放大 1.3 倍：手指滑一小段、彈板走多一點，拇指不用橫掃全屏
+      // - 定位與發射分離：拖曳放開不發射；輕點（短按、幾乎沒移動）放開才發射，或按「🚀 發射」鈕
+      const DRAG_GAIN = 1.3;
+      const dragPad = document.getElementById('drag-pad');
+      const dragThumb = document.getElementById('drag-thumb');
+      let lastThumbPct = -1;
+      function syncDragThumb() {
+        const pct = Math.round((paddle.x / W) * 1000) / 10;
+        if (pct === lastThumbPct) return;
+        lastThumbPct = pct;
+        dragThumb.style.left = pct + '%';
       }
-      canvas.addEventListener('pointerup', (e) => endPointer(e, false));
-      canvas.addEventListener('pointercancel', (e) => endPointer(e, true));
-      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      let activePointerId = null;
+      let dragStart = null; // { clientX, clientY, paddleX, scale, time, moved }
+
+      function attachDrag(el, isCanvas) {
+        el.addEventListener('pointerdown', (e) => {
+          if (activePointerId !== null) return; // 只認第一根手指
+          activePointerId = e.pointerId;
+          const rect = canvas.getBoundingClientRect();
+          dragStart = {
+            clientX: e.clientX, clientY: e.clientY, paddleX: paddle.x,
+            scale: (W / rect.width) * DRAG_GAIN, // 螢幕 px → 邏輯 px（含放大）
+            time: performance.now(), moved: 0
+          };
+          dragPad.classList.add('active');
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+          e.preventDefault();
+        });
+
+        el.addEventListener('pointermove', (e) => {
+          if (paused) return;
+          if (isCanvas && e.pointerType === 'mouse' && e.buttons === 0) {
+            // 滑鼠懸停：絕對定位
+            const rect = canvas.getBoundingClientRect();
+            paddle.x = clampPaddleX((e.clientX - rect.left) * (W / rect.width));
+            syncStuckBall();
+            return;
+          }
+          if (e.pointerId !== activePointerId || !dragStart) return;
+          const dx = e.clientX - dragStart.clientX;
+          const dy = e.clientY - dragStart.clientY;
+          dragStart.moved = Math.max(dragStart.moved, Math.hypot(dx, dy));
+          paddle.x = clampPaddleX(dragStart.paddleX + dx * dragStart.scale);
+          syncStuckBall();
+          e.preventDefault();
+        });
+
+        function endPointer(e, cancelled) {
+          if (e.pointerId !== activePointerId) return;
+          const wasTap = !cancelled && dragStart &&
+            performance.now() - dragStart.time < 400 && dragStart.moved < 12;
+          activePointerId = null;
+          dragStart = null;
+          dragPad.classList.remove('active');
+          if (wasTap) launchBall(); // 輕點放開才發射；拖曳瞄準放開不射
+        }
+        el.addEventListener('pointerup', (e) => endPointer(e, false));
+        el.addEventListener('pointercancel', (e) => endPointer(e, true));
+        el.addEventListener('contextmenu', (e) => e.preventDefault());
+      }
+      attachDrag(dragPad, false);
+      attachDrag(canvas, true);
 
       window.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); }
