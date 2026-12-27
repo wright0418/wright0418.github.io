@@ -575,7 +575,7 @@
 
   /* ---------------- state ---------------- */
   var state = "ready"; // ready | playing | paused | upgrade | dying | gameover
-  var score = 0, wave = 1, lives = 3, nextExtraAt = 35000, newRecord = false;
+  var score = 0, wave = 1, lives = 3, nextExtraAt = 60000, newRecord = false;
   var time = 0;
   var player = { x: W / 2, y: H - 56, alive: true, invincible: 0, respawnTimer: 0 };
   var enemies = [], bullets = [], enemyBullets = [], particles = [], popups = [], pollens = [];
@@ -596,8 +596,15 @@
     stars.push({ x: Math.random() * W, y: Math.random() * H, s: Math.random() * 1.8 + 0.4, v: 14 + Math.random() * 46, tw: Math.random() * Math.PI * 2 });
   }
 
+  /* rubber-band: enemy strength tracks the player's total upgrade level,
+     so late-game firepower no longer steamrolls a capped enemy curve */
+  function totalPower() {
+    return up.double + up.homing + up.shield + up.wing + up.pierce + up.mag;
+  }
   function formationOffset() {
-    return { x: Math.sin(time * 0.82) * 30, y: 74 + Math.sin(time * 1.05) * 6 };
+    var amp = 30 + Math.min(14, Math.max(0, wave - 1) * 1.6 + totalPower() * 0.7);
+    var freq = 0.82 + Math.min(0.45, Math.max(0, wave - 1) * 0.035 + totalPower() * 0.014);
+    return { x: Math.sin(time * freq) * amp, y: 74 + Math.sin(time * (freq + 0.23)) * (6 + Math.min(5, wave * 0.4)) };
   }
   function getHome(e, off) {
     if (e.ring) {
@@ -613,8 +620,18 @@
   /* ---------------- wave building / formations ---------------- */
   function makeEnemy(type, slot, idx) {
     var hpBonus = 0;
-    if (type === "elite" || type === "splitter" || type === "sniper") hpBonus = wave >= 8 ? 2 : wave >= 3 ? 1 : 0;
-    else if (type === "bee" || type === "moth") hpBonus = wave >= 9 ? 2 : wave >= 6 ? 1 : 0;
+    var power = totalPower();
+    if (type === "elite" || type === "splitter" || type === "sniper") {
+      hpBonus = (wave >= 8 ? 2 : wave >= 3 ? 1 : 0)
+        + Math.floor(Math.max(0, wave - 8) / 4)   /* no cap: slow continued growth */
+        + Math.floor(power / 4);                  /* rubber band */
+    } else if (type === "bee" || type === "moth") {
+      hpBonus = (wave >= 9 ? 2 : wave >= 6 ? 1 : 0)
+        + Math.floor(Math.max(0, wave - 9) / 3)
+        + Math.floor(power / 6);
+    } else if (type === "mini") {
+      hpBonus = Math.floor(power / 8);
+    }
     var e = {
       id: ++enemySeq, type: type, hp: TYPES[type].hp + hpBonus, maxHp: TYPES[type].hp + hpBonus,
       homeX: slot.x || W / 2, homeDy: slot.dy || 0, ring: slot.ring || null,
@@ -725,7 +742,7 @@
     if (wave % 5 === 0) {
       formationName = "蜂后來襲";
       var queen = makeEnemy("queen", { x: W / 2, dy: 36 }, 0);
-      queen.hp = queen.maxHp = 62 + (wave / 5 - 1) * 40;
+      queen.hp = queen.maxHp = Math.round((62 + (wave / 5 - 1) * 40) * (1 + totalPower() * 0.07));
       queen.enterDelay = 0.2; queen.enterDur = 1.4;
       queen.state = "entering";
       enemies.push(queen);
@@ -740,7 +757,7 @@
       var types = assignTypes(slots);
       slots.forEach(function (slot, idx) { enemies.push(makeEnemy(types[idx], slot, idx)); });
     }
-    diveTimer = Math.max(0.5, 1.6 - wave * 0.12);
+    diveTimer = Math.max(0.5, 1.5 - wave * 0.1);
     formShotTimer = 1.15;
   }
 
@@ -779,7 +796,7 @@
     score += points;
     popups.push({ x: x, y: y, text: "+" + points, life: 0.8 });
     if (score >= nextExtraAt) {
-      nextExtraAt += 35000;
+      nextExtraAt += 60000;
       lives++;
       popups.push({ x: W / 2, y: H / 2 - 60, text: "獎勵一台戰機！", life: 1.6, big: true });
       sfx.extra();
@@ -833,7 +850,7 @@
 
   /* ---------------- combat helpers ---------------- */
   function enemyShoot(e, aimed, speedMul) {
-    var speed = (225 + wave * 11) * (speedMul || 1);
+    var speed = Math.min(440, 269 + wave * 11 + totalPower() * 4) * (speedMul || 1); /* 280 at wave 1 */
     var vx = 0, vy = speed;
     if (aimed && player.alive) {
       var dx = player.x - e.x, dy = player.y - e.y;
@@ -1009,7 +1026,7 @@
   /* ---------------- game flow ---------------- */
   function startGame() {
     ensureAudio();
-    score = 0; wave = 1; lives = 3; nextExtraAt = 35000; newRecord = false;
+    score = 0; wave = 1; lives = 3; nextExtraAt = 60000; newRecord = false;
     up = { double: 0, homing: 0, shield: 0, wing: 0, pierce: 0, mag: 0 };
     resetChain(); maxMult = 1;
     player.x = W / 2; player.alive = true; player.invincible = 0.9; player.respawnTimer = 0;
@@ -1117,7 +1134,7 @@
       var n = enraged ? 11 : 9;
       for (var i = 0; i < n; i++) {
         var ang = Math.PI / 2 + (i - (n - 1) / 2) * 0.15;
-        var sp = 228 + wave * 5;
+        var sp = Math.min(400, 252 + wave * 7 + totalPower() * 3);
         enemyBullets.push({
           x: e.x, y: e.y + 30,
           vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, kind: "normal"
@@ -1179,7 +1196,7 @@
     if (!player.alive && player.respawnTimer > 0) {
       player.respawnTimer -= dt;
       if (player.respawnTimer <= 0 && lives > 0) {
-        player.alive = true; player.x = W / 2; player.invincible = 1.6;
+        player.alive = true; player.x = W / 2; player.invincible = 1.0;
       }
     }
     if (player.invincible > 0) player.invincible -= dt;
@@ -1230,6 +1247,18 @@
     });
     enemyBullets = enemyBullets.filter(function (b) {
       b.x += b.vx * dt; b.y += b.vy * dt;
+      /* graze: a bullet skimming past (outside the 15px hitbox, inside 34px)
+         rewards brave positioning with points and keeps the chain alive */
+      if (!b.grazed && player.alive && player.invincible <= 0) {
+        var gx = b.x - player.x, gy = b.y - player.y;
+        var gd2 = gx * gx + gy * gy;
+        if (gd2 > 15 * 15 && gd2 < 34 * 34) {
+          b.grazed = true;
+          addScore(25, player.x, player.y - 34, false);
+          popups[popups.length - 1].text = "擦彈 +25";
+          if (chainMult > 1) chainTimer = Math.max(chainTimer, 1.2);
+        }
+      }
       return b.y < H + 16 && b.x > -16 && b.x < W + 16;
     });
 
@@ -1293,7 +1322,7 @@
         e.shotTimer -= dt;
         if (e.shotTimer <= 0 && e.y > 60 && e.y < player.y - 90 && e.type !== "mini" && enemyBullets.length < 52) {
           enemyShoot(e, true);
-          e.shotTimer = Math.max(0.55, 0.95 - wave * 0.04) + Math.random() * 0.45;
+          e.shotTimer = Math.max(0.5, 0.9 - wave * 0.04 - totalPower() * 0.012) + Math.random() * 0.45;
         }
         if (e.y > H + 34) {
           e.state = "returning";
@@ -1316,15 +1345,16 @@
 
     /* launch divers (with a flash warning first) */
     diveTimer -= dt;
-    var maxDivers = Math.min(3 + Math.floor(wave / 2), 7);
+    var maxDivers = Math.min(4 + Math.floor((wave - 1) / 2) + Math.floor(totalPower() / 6), 8);
     if (diveTimer <= 0) {
       var candidates = enemies.filter(function (e) {
         return e.state === "formation" && e.type !== "sniper" && e.type !== "queen";
       });
       if (candidates.length && divers < maxDivers && player.alive) {
         var launchCount = 1;
-        if (wave >= 3 && Math.random() < 0.4) launchCount++;
-        if (wave >= 7 && Math.random() < 0.3) launchCount++;
+        if (wave >= 2 && Math.random() < 0.35) launchCount++;
+        if (wave >= 5 && Math.random() < 0.3) launchCount++;
+        if (totalPower() >= 8 && Math.random() < 0.25) launchCount++;
         launchCount = Math.min(launchCount, candidates.length, maxDivers - divers);
         for (var li = 0; li < launchCount; li++) {
           var pick = candidates.splice(Math.floor(Math.random() * candidates.length), 1)[0];
@@ -1333,7 +1363,7 @@
         }
         sfx.warn();
       }
-      diveTimer = Math.max(0.38, 1.35 - wave * 0.11) * (0.6 + Math.random() * 0.65);
+      diveTimer = Math.max(0.32, 1.18 - wave * 0.08 - totalPower() * 0.02) * (0.6 + Math.random() * 0.65);
     }
 
     /* formation pot-shots */
@@ -1344,15 +1374,16 @@
       });
       if (shooters.length && player.alive && enemyBullets.length < 46) {
         var shotCount = 1;
-        if (wave >= 4 && Math.random() < 0.65) shotCount++;
-        if (wave >= 8 && Math.random() < 0.55) shotCount++;
+        if (wave >= 3 && Math.random() < 0.6) shotCount++;
+        if (wave >= 6 && Math.random() < 0.55) shotCount++;
+        if (totalPower() >= 9 && Math.random() < 0.35) shotCount++;
         shotCount = Math.min(shotCount, shooters.length);
         for (var fs = 0; fs < shotCount; fs++) {
           var shooter = shooters.splice(Math.floor(Math.random() * shooters.length), 1)[0];
-          enemyShoot(shooter, wave >= 3 && (shooter.type === "elite" || Math.random() < 0.35));
+          enemyShoot(shooter, wave >= 2 && (shooter.type === "elite" || Math.random() < 0.35));
         }
       }
-      formShotTimer = Math.max(0.42, 1.15 - wave * 0.09) * (0.65 + Math.random() * 0.6);
+      formShotTimer = Math.max(0.38, 1.02 - wave * 0.07 - totalPower() * 0.015) * (0.65 + Math.random() * 0.6);
     }
 
     /* bullet vs enemy */
@@ -1396,7 +1427,7 @@
       for (var i2 = 0; i2 < enemyBullets.length; i2++) {
         var eb = enemyBullets[i2];
         var px = eb.x - player.x, py = eb.y - player.y;
-        if (px * px + py * py < 13 * 13) { killPlayer(); break; }
+        if (px * px + py * py < 15 * 15) { killPlayer(); break; }
       }
       if (player.alive && player.invincible <= 0) {
         for (var i3 = enemies.length - 1; i3 >= 0; i3--) {
@@ -1441,7 +1472,7 @@
     } else if (e.snipeState === "aim" && e.snipeT <= 0) {
       var dx = e.aimX - e.x, dy = e.aimY - e.y;
       var len = Math.sqrt(dx * dx + dy * dy) || 1;
-      var speed = 412 + wave * 8;
+      var speed = Math.min(520, 412 + wave * 8 + totalPower() * 3);
       enemyBullets.push({
         x: e.x, y: e.y + 12,
         vx: (dx / len) * speed, vy: (dy / len) * speed, kind: "snipe"
