@@ -1,7 +1,7 @@
-/* 人生智慧行動卡 — 離線 Service Worker (v3, 2026-12-27 改版)
+/* 人生智慧卡 — 離線 Service Worker (v4, 2026-12-27 改版)
    單檔頁面：只快取 index 與 manifest/icons。
    導覽用 network-first，確保每天新增的卡片能即時看到，離線時用快取。 */
-const CACHE = 'wisdom-card-v3';
+const CACHE = 'wisdom-card-v4';
 const PRECACHE = ['./', './index.html', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];

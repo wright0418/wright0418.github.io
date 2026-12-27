@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>人生智慧行動卡｜奇峯 (Wright)</title>
-<meta name="description" content="卡住的時候翻一張：一句道理、一個小行動。從零開始，一天加一張，是我們每天聊出來的智慧。" />
+<title>人生智慧卡｜奇峯 (Wright)</title>
+<meta name="description" content="卡住的時候翻一張：一句道理、一個生活例子、一個小行動。從零開始，一天加一張，是我們每天聊出來的智慧。" />
 <meta name="theme-color" content="#1e352f" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
@@ -27,7 +27,7 @@
   .count{font-family:var(--mono);font-size:.74rem;letter-spacing:.12em;color:var(--muted)}
   h1{font-family:var(--serif);font-size:1.7rem;letter-spacing:.04em;margin:10px 0 4px;text-align:center}
   .sub{color:var(--sub);font-size:.92rem;text-align:center;margin-bottom:22px;line-height:1.7}
-  .scene{width:min(92vw,400px);aspect-ratio:3/4.1;perspective:1200px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .scene{width:min(92vw,400px);aspect-ratio:3/4.45;perspective:1200px;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .card{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.22,1,.36,1)}
   .card.flipped{transform:rotateY(180deg)}
   .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
@@ -45,6 +45,12 @@
     background:rgba(184,132,53,.14);color:#8a5e1d;margin-bottom:18px}
   .word{font-family:var(--serif);font-size:clamp(1.9rem,8vw,2.5rem);font-weight:700;line-height:1.3;margin-bottom:16px}
   .truth{font-size:1.02rem;line-height:1.9;color:var(--sub)}
+  .back-face{overflow-y:auto}
+  .ex-toggle{margin-top:16px;align-self:flex-start;font-size:.88rem;padding:9px 16px;
+    background:rgba(184,132,53,.12);color:#8a5e1d;border-color:rgba(184,132,53,.45)}
+  .example{margin-top:12px;background:rgba(30,53,47,.05);border-radius:14px;padding:14px 16px}
+  .example .el{font-family:var(--mono);font-size:.7rem;letter-spacing:.18em;color:var(--copper);margin-bottom:6px}
+  .example p{font-size:.96rem;line-height:1.85;color:var(--ink)}
   .action{margin-top:auto;border-top:1px solid var(--line);padding-top:16px}
   .action .al{font-family:var(--mono);font-size:.7rem;letter-spacing:.18em;color:var(--copper);margin-bottom:6px}
   .action p{font-size:.98rem;line-height:1.75;font-weight:500}
@@ -65,14 +71,14 @@
   <span class="count" id="count"></span>
 </header>
 
-<h1>人生智慧行動卡</h1>
-<p class="sub">靜下心想著眼前的課題，點卡片翻開。<br />一句道理，一個小行動。</p>
+<h1>人生智慧卡</h1>
+<p class="sub">靜下心想著眼前的課題，點卡片翻開。<br />一句道理，一個生活例子，一個小行動。</p>
 
 <div class="scene" id="scene" role="button" aria-label="翻開智慧卡" tabindex="0">
   <div class="card" id="card">
     <div class="face front">
       <div class="seal">智</div>
-      <div class="ft">人生智慧行動卡</div>
+      <div class="ft">人生智慧卡</div>
       <div class="fs">LIFE WISDOM DECK</div>
       <div class="hint" id="frontHint">今日主牌，點我翻開</div>
     </div>
@@ -80,6 +86,11 @@
       <span class="tag" id="tag"></span>
       <div class="word" id="word"></div>
       <p class="truth" id="truth"></p>
+      <button class="ex-toggle" id="exToggle" type="button" aria-expanded="false">看生活例子 ▾</button>
+      <div class="example" id="exampleBox" hidden>
+        <div class="el">生活例子</div>
+        <p id="example"></p>
+      </div>
       <div class="action">
         <div class="al">今日小行動</div>
         <p id="action"></p>
@@ -98,51 +109,65 @@
 
 <script>
 /*
- * 人生智慧行動卡 — 卡片資料
- * 每天加一張：在陣列最後加一筆 { word, source, truth, action } 即可。
+ * 人生智慧卡 — 卡片資料
+ * 每天加一張：在陣列最後加一筆 { word, source, truth, action, example } 即可。
  * word: 單字或短句 / source: 蒙格・阿德勒・老子・佛學・奇峰
- * truth: 一句話道理（用自己的話寫）/ action: 一個今天就能做的小行動
+ * truth: 一句話道理（用自己的話寫）/ example: 一個實際生活小例子（2-3句，有畫面）
+ * action: 一個今天就能做的小行動
  */
 const CARDS = [
   { word: "勇氣", source: "阿德勒",
     truth: "勇氣不是不害怕，是害怕的時候，還是願意往前走。做不到和不敢做，是兩件事。",
-    action: "今天做一件你一直拖著的小事，只做第一步就好。" },
+    action: "今天做一件你一直拖著的小事，只做第一步就好。",
+    example: "想跟多年沒聯絡的老朋友打招呼，手機拿起來又放下，怕人家不記得自己。其實訊息送出去，最壞就是沒回；不送，答案永遠是沒有。" },
   { word: "貢獻", source: "阿德勒",
     truth: "有用，不是被需要綁住。先想我能給什麼，心就鬆了；一直算別人欠我什麼，心就緊了。",
-    action: "今天主動幫一個人一個小忙，不等他開口。" },
+    action: "今天主動幫一個人一個小忙，不等他開口。",
+    example: "鄰居搬重物上樓，你順手搭把手，不過五分鐘的事。對方記得的不是力氣，是有人願意停下來，你自己那天心情也跟著好起來。" },
   { word: "往前多走一步", source: "阿德勒",
     truth: "不用一次到位。今天比昨天多走一步，方向對了，路會自己變清楚。",
-    action: "把卡住的事拆小，現在就做最小的那一塊，十分鐘。" },
+    action: "把卡住的事拆小，現在就做最小的那一塊，十分鐘。",
+    example: "房間亂到不知道從哪裡收，先收桌上那一小角就好。收完一角，人就動起來了，常常不知不覺，整間都收完了。" },
   { word: "定義邊界", source: "奇峰",
     truth: "先定義問題與邊界，再找答案。但不要住在邊界裡——邊界是工具，不是牢房。",
-    action: "動手前先寫一句：這件事的邊界是什麼、什麼不做。" },
+    action: "動手前先寫一句：這件事的邊界是什麼、什麼不做。",
+    example: "去市場買菜前先想好今晚煮什麼、預算多少。不然逛一圈提滿袋子回家，冰箱塞不下，錢也花超了。邊界先畫好，選擇就簡單。" },
   { word: "門票", source: "奇峰",
     truth: "不去嘗試，連基本機會的門票都沒有。先進場，才有資格談輸贏。",
-    action: "今天報名、寄出、或開口問一件你想了很久的事。" },
+    action: "今天報名、寄出、或開口問一件你想了很久的事。",
+    example: "想學游泳，在池邊看別人游了一整個夏天，自己還是不會。先下水嗆一口、扶著牆踢踢水，門票就到手了，後面才談得上學不學得會。" },
   { word: "劇本與經歷", source: "奇峰",
     truth: "劇本可以查，經歷不能查。AI 給你知識，判斷還是人的事。",
-    action: "查完資料後，寫下你自己的判斷，不要只複製答案。" },
+    action: "查完資料後，寫下你自己的判斷，不要只複製答案。",
+    example: "看十支登山影片，不如自己走一次步道。影片不會告訴你那天風多大、你的膝蓋下坡會不會痠。走過一次，判斷就長在自己身上。" },
   { word: "反過來想", source: "蒙格",
     truth: "想成功，先想怎麼會失敗。把失敗的路一條一條堵住，剩下的就是對的路。",
-    action: "今天先列出這件事最可能出錯的三個地方，逐一避開。" },
+    action: "今天先列出這件事最可能出錯的三個地方，逐一避開。",
+    example: "出遠門前先想：什麼會讓這趟毀掉？手機沒電、沒帶雨衣、末班車沒查。先把這三個堵住，旅程通常就順了。" },
   { word: "貴，看位置", source: "蒙格",
     truth: "貴不貴，看它站在哪個位置。天天用得到的東西，貴一點也便宜；用不到的，再便宜也是浪費。",
-    action: "買東西前先問：我一週會用它幾次？" },
+    action: "買東西前先問：我一週會用它幾次？",
+    example: "每天坐的椅子多花一點錢，坐十年攤下來一天沒幾塊；一年用一次的工具買到最貴，放著生灰塵，那才是真的貴。" },
   { word: "等待", source: "奇峰",
     truth: "等待不是浪費，空等才是。轉車、排隊、擠自由座，都可以拿來想事情、看風景。",
-    action: "下一次等待時，不滑手機，抬頭看周圍三分鐘。" },
+    action: "下一次等待時，不滑手機，抬頭看周圍三分鐘。",
+    example: "等公車的十分鐘，滑手機一下就沒了，什麼也沒留下。抬頭看街景、想想今天的事，同樣十分鐘，過完心裡是滿的。" },
   { word: "先定義問題", source: "奇峰",
     truth: "善用 AI agent 的第一步，是把問題說清楚。問題定義錯了，答案再快也是錯的。",
-    action: "問 AI 之前，先寫下：我要什麼、邊界在哪、怎麼驗證。" },
+    action: "問 AI 之前，先寫下：我要什麼、邊界在哪、怎麼驗證。",
+    example: "跟水電師傅說「家裡怪怪的」，他也只能猜。說清楚「廚房水龍頭半夜會滴水」，師傅帶對工具，一次就修好。問 AI 也一樣。" },
   { word: "畫圖是表達", source: "奇峰",
     truth: "一張圖不只是把線接對，還要承載想法，讓看的人讀得懂。做東西也一樣，先想清楚再動手。",
-    action: "今天把一件複雜的事，畫成一張簡單的圖給自己看。" },
+    action: "今天把一件複雜的事，畫成一張簡單的圖給自己看。",
+    example: "跟朋友約集合地點，講半天不如畫張簡圖：車站出來左轉、便利商店旁邊。圖畫清楚了，對方不用猜，你也不用一直打電話。" },
   { word: "把門票發出去", source: "蒙格",
     truth: "有些東西不收錢，反而走得最遠。把門打開，讓別人走進來，路會比自己走更寬。",
-    action: "今天分享一個你整理好的小方法，讓別人免費使用。" },
+    action: "今天分享一個你整理好的小方法，讓別人免費使用。",
+    example: "你整理好的登山路線筆記免費分享出去，本來只有你一個人用。後來別人走完回來補路況、補水源，筆記越變越完整，大家都受益。" },
   { word: "愛自己多一點", source: "奇峰",
     truth: "人生下半場，先把自己照顧好。吃好、睡好、走出去，這不是自私，是本分。",
-    action: "今天留三十分鐘給自己：散步、熱敷、或什麼都不做。" }
+    action: "今天留三十分鐘給自己：散步、熱敷、或什麼都不做。",
+    example: "忙了一整天，睡前留半小時泡杯熱茶、出去散散步，不看訊息。把自己照顧好，明天才有力氣去照顧別的事。" }
 ];
 
 const $ = id => document.getElementById(id);
@@ -160,6 +185,11 @@ function show(i) {
   $("word").textContent = c.word;
   $("truth").textContent = c.truth;
   $("action").textContent = c.action;
+  $("example").textContent = c.example || "";
+  $("exampleBox").hidden = true;
+  $("exToggle").textContent = "看生活例子 ▾";
+  $("exToggle").setAttribute("aria-expanded", "false");
+  $("exToggle").style.display = c.example ? "" : "none";
   $("count").textContent = "共 " + CARDS.length + " 張";
 }
 function flip() {
@@ -167,6 +197,13 @@ function flip() {
   $("card").classList.toggle("flipped", flipped);
 }
 $("scene").addEventListener("click", flip);
+$("exToggle").addEventListener("click", e => {
+  e.stopPropagation();
+  const box = $("exampleBox");
+  box.hidden = !box.hidden;
+  $("exToggle").textContent = box.hidden ? "看生活例子 ▾" : "收起例子 ▴";
+  $("exToggle").setAttribute("aria-expanded", String(!box.hidden));
+});
 $("scene").addEventListener("keydown", e => {
   if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
 });
@@ -180,8 +217,10 @@ $("drawBtn").addEventListener("click", () => {
 });
 $("copyBtn").addEventListener("click", async () => {
   const c = CARDS[current];
-  const text = "【" + c.word + "】" + c.truth + "\n今日小行動：" + c.action +
-               "\n— 人生智慧行動卡 https://wright0418.github.io/apps/wisdom-card/";
+  const text = "【" + c.word + "】" + c.truth +
+               (c.example ? "\n生活例子：" + c.example : "") +
+               "\n今日小行動：" + c.action +
+               "\n— 人生智慧卡 https://wright0418.github.io/apps/wisdom-card/";
   try {
     await navigator.clipboard.writeText(text);
     $("toast").textContent = "已複製，貼給朋友吧。";
